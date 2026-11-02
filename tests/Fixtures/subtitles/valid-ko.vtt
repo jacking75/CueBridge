@@ -1,0 +1,11 @@
+WEBVTT
+
+NOTE synthetic fixture
+
+first
+00:00:01.000 --> 00:00:03.000 align:start
+안녕하세요 👨‍👩‍👧‍👦
+
+second
+00:00:04.000 --> 00:00:06.000
+한글 자막이다.

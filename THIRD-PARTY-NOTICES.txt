@@ -1,0 +1,51 @@
+CueBridge application source: MIT, see LICENSE.
+
+Direct managed dependencies (exact versions: Directory.Packages.props)
+- Avalonia UI 11.3.13, Desktop, Fluent theme, DataGrid: MIT.
+  https://github.com/AvaloniaUI/Avalonia
+- CommunityToolkit.Mvvm 8.4.2: MIT.
+  https://github.com/CommunityToolkit/dotnet
+- Microsoft.Data.Sqlite and Microsoft.Extensions.DependencyInjection 10.0.14: MIT.
+  https://github.com/dotnet/efcore and https://github.com/dotnet/runtime
+- Tmds.DBus.Protocol 0.21.3: MIT.
+  https://github.com/tmds/Tmds.DBus
+- LibVLCSharp.Avalonia/LibVLCSharp 3.10.2: LGPL-2.1-or-later.
+  https://code.videolan.org/videolan/LibVLCSharp
+- VideoLAN.LibVLC.Windows 3.0.24: LGPL-2.1-or-later; individual plugins can
+  have additional licenses. Preserve included license/copyright files.
+  https://www.videolan.org/vlc/download-windows.html
+  https://code.videolan.org/videolan/vlc/-/tree/3.0.24
+  LGPL library components remain separate dynamically loaded DLLs. No trimming,
+  single-file embedding, or restrictions on replacement/reverse engineering for
+  debugging modifications to these components are imposed by CueBridge.
+  The development build uses this package for bounded playback verification.
+  Package-Local explicitly excludes native VLC binaries (IncludeNativeVlc=false).
+  Install VLC/libvlc separately to use embedded playback in that package.
+- SkiaSharp/Skia and HarfBuzzSharp: MIT/BSD and component notices supplied by
+  the upstream packages. See https://github.com/mono/SkiaSharp and
+  https://github.com/google/skia and https://github.com/harfbuzz/harfbuzz.
+- SQLitePCLRaw and SQLite: Apache-2.0 and public domain respectively.
+  https://github.com/ericsink/SQLitePCL.raw and https://sqlite.org/copyright.html
+
+Test-only dependencies: xUnit 2.9.3 (Apache-2.0), xunit.runner.visualstudio
+3.1.5 (Apache-2.0), Microsoft.NET.Test.Sdk 18.11.0 (MIT), Avalonia Headless (MIT).
+
+Externally installed tools/models are NOT bundled in the application package:
+- yt-dlp: source Unlicense; executable distribution may include GPL components.
+  https://github.com/yt-dlp/yt-dlp/blob/master/LICENSE
+- FFmpeg/ffprobe: depends on actual build flags (LGPL/GPL/nonfree).
+  Current development PC uses Gyan 8.1.1 --enable-gpl --enable-version3.
+  This binary is NOT redistributed. https://ffmpeg.org/legal.html
+- whisper.cpp v1.9.2 CPU: MIT. https://github.com/ggml-org/whisper.cpp
+- Whisper GGML multilingual tiny model: MIT, upstream model card/license.
+  https://huggingface.co/ggerganov/whisper.cpp and https://github.com/openai/whisper
+- Node.js/Deno and yt-dlp EJS dependencies: installed separately, their own
+  licenses apply. The app never installs unpinned executable code automatically.
+
+The three scalable purpose icons in HomeView.axaml were drawn for CueBridge
+and use the repository MIT license. The original mockup PNGs are reference
+material supplied by the user, not runtime UI assets.
+
+No font files are bundled. The OS UI font fallback is used.
+OpenAI and Anthropic are optional external services under their own terms.
+App MIT licensing does not grant content download/processing permissions.

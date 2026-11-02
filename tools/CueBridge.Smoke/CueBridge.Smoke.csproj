@@ -1,0 +1,1 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType></PropertyGroup><ItemGroup><ProjectReference Include="../../src/CueBridge.Infrastructure/CueBridge.Infrastructure.csproj"/><PackageReference Include="LibVLCSharp.Avalonia"/><PackageReference Include="VideoLAN.LibVLC.Windows" Condition="$([MSBuild]::IsOSPlatform('Windows'))"/></ItemGroup></Project>

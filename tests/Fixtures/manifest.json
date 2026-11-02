@@ -1,0 +1,89 @@
+{
+  "fixtures": [
+    {
+      "path": "media/metadata-formats.json",
+      "bytes": 382,
+      "sha256": "c69dfc007d0856cdf81b19cc0037152232e0b265b6cdfdda1fd3cfcfb57f88bd",
+      "source": "Directly authored synthetic fixture",
+      "license": "MIT",
+      "permission": "Repository author generated; no user or remote transcript included"
+    },
+    {
+      "path": "media/metadata-manual.json",
+      "bytes": 288,
+      "sha256": "5eb212a537729bd796587fe1f8451d874b3c47e647ee34ee0cfd5381b6771dc4",
+      "source": "Directly authored synthetic fixture",
+      "license": "MIT",
+      "permission": "Repository author generated; no user or remote transcript included"
+    },
+    {
+      "path": "media/metadata-no-subs.json",
+      "bytes": 109,
+      "sha256": "34207ccee5138df9afe2317a8807639230f4d9899657e8622a5e865fb1c4bb7c",
+      "source": "Directly authored synthetic fixture",
+      "license": "MIT",
+      "permission": "Repository author generated; no user or remote transcript included"
+    },
+    {
+      "path": "subtitles/bad-times.srt",
+      "bytes": 80,
+      "sha256": "502d4de3c27472f25aa36d6350c60634808b57279d173f3c1064920dcd7b024e",
+      "source": "Directly authored synthetic fixture",
+      "license": "MIT",
+      "permission": "Repository author generated; no user or remote transcript included"
+    },
+    {
+      "path": "subtitles/bad-utf8.srt",
+      "bytes": 2,
+      "sha256": "eddf68639913a3cb8331cdfe7f87559e0beccf2c289c0d90ac4d89b3204004f8",
+      "source": "Directly authored synthetic fixture",
+      "license": "MIT",
+      "permission": "Repository author generated; no user or remote transcript included"
+    },
+    {
+      "path": "subtitles/overlap-gap.srt",
+      "bytes": 123,
+      "sha256": "d2ea35fdf87304111fade119249ed88ae03f51e6898909b3f4d67a11fb3f7aa6",
+      "source": "Directly authored synthetic fixture",
+      "license": "MIT",
+      "permission": "Repository author generated; no user or remote transcript included"
+    },
+    {
+      "path": "subtitles/rolling.vtt",
+      "bytes": 130,
+      "sha256": "290cf5a006aa3921b1928901690610be53fa6dd6d1a900a09228bcd634ee1c2d",
+      "source": "Directly authored synthetic fixture",
+      "license": "MIT",
+      "permission": "Repository author generated; no user or remote transcript included"
+    },
+    {
+      "path": "subtitles/unicode.json",
+      "bytes": 97,
+      "sha256": "cdc41da5191412930705094d9a64ea66ab3bf5aab24d027d1656bda41c8d92d5",
+      "source": "Directly authored synthetic fixture",
+      "license": "MIT",
+      "permission": "Repository author generated; no user or remote transcript included"
+    },
+    {
+      "path": "subtitles/valid-en.srt",
+      "bytes": 152,
+      "sha256": "8c8c1eb427af2fd385fe9665ca4055caf94e54c4f2becf42dcffbabf57acb354",
+      "source": "Directly authored synthetic fixture",
+      "license": "MIT",
+      "permission": "Repository author generated; no user or remote transcript included"
+    },
+    {
+      "path": "subtitles/valid-ko.vtt",
+      "bytes": 181,
+      "sha256": "2e476a2115270164b49070c7ddecc1013a26b417b83331aa2ec1a7c343f81a73",
+      "source": "Directly authored synthetic fixture",
+      "license": "MIT",
+      "permission": "Repository author generated; no user or remote transcript included"
+    }
+  ],
+  "dynamicFixtures": [
+    "10000 cues generated in Domain.Tests",
+    "SAPI synthesized speech and FFmpeg testsrc generated in TEMP; not redistributed"
+  ],
+  "liveSource": "User authorized public video lI7tMxzSJ7w; actual media and transcript kept outside repository"
+}

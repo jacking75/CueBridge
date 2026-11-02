@@ -1,0 +1,73 @@
+{
+  "Runtime": "10.0.14",
+  "Source": "Locally generated SAPI speech + FFmpeg testsrc, not YouTube",
+  "KeyStore": "Windows write/new-instance read/delete passed",
+  "MediaBackend": {
+    "Play": true,
+    "Seek": [
+      1000,
+      8155,
+      16000
+    ],
+    "DisposedFileUnlocked": true,
+    "VideoOutput": "dummy",
+    "AudioOutput": "dummy",
+    "HumanListening": "NotRun"
+  },
+  "Outputs": [
+    {
+      "Kind": "Video",
+      "Files": [
+        {
+          "Name": "Synthetic CueBridge sample [abcdefghijk].mp4",
+          "Size": 2153877,
+          "Hash": "FB695F26BEDEB353509435C3B21D1BDFE12387DE1423F238BF2B4CC02D7858CE"
+        }
+      ],
+      "AiCalls": 0
+    },
+    {
+      "Kind": "Audio",
+      "Files": [
+        {
+          "Name": "Synthetic CueBridge sample [abcdefghijk].mp3",
+          "Size": 497709,
+          "Hash": "A93590A11385102CBB6C11B058A89DD354FBB781A08E59E5768ABED967DA7F67"
+        }
+      ],
+      "AiCalls": 0
+    },
+    {
+      "Kind": "Subtitles",
+      "Files": [
+        {
+          "Name": "Synthetic CueBridge sample [abcdefghijk].en.srt",
+          "Size": 110,
+          "Hash": "0EBA45FBC18EED8B9A4F773B0BD4709BA007AAFC86B3262355AC0CD723327065"
+        },
+        {
+          "Name": "Synthetic CueBridge sample [abcdefghijk].en.vtt",
+          "Size": 118,
+          "Hash": "E82E05B2571444F5B0E1B6200023DC3787058E9BBD45090840584247361D5CF5"
+        }
+      ],
+      "AiCalls": 0
+    },
+    {
+      "Kind": "Subtitles",
+      "Files": [
+        {
+          "Name": "Synthetic CueBridge sample [abcdefghijk].en (2).srt",
+          "Size": 389,
+          "Hash": "3C5B1B101CE7B8203E56E04967963399E38A1099892E653E0AD1048D0CF5107C"
+        },
+        {
+          "Name": "Synthetic CueBridge sample [abcdefghijk].en (2).vtt",
+          "Size": 397,
+          "Hash": "792189062C328A0E84AA431211CFD780EC2C76AD7A733B1C91999DC67339AE0C"
+        }
+      ],
+      "AiCalls": 0
+    }
+  ]
+}

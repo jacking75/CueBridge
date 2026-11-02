@@ -1,0 +1,13 @@
+CREATE TABLE schema_migrations(version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL, script_hash TEXT NOT NULL);
+CREATE TABLE jobs(id TEXT PRIMARY KEY, video_id TEXT NOT NULL, canonical_url TEXT NOT NULL, display_title TEXT NOT NULL, kind TEXT NOT NULL, state TEXT NOT NULL, reason_code TEXT, queue_order INTEGER NOT NULL, revision INTEGER NOT NULL, options_json TEXT NOT NULL, options_hash TEXT NOT NULL, updated_at TEXT NOT NULL);
+CREATE TABLE job_attempts(id TEXT PRIMARY KEY, job_id TEXT NOT NULL REFERENCES jobs(id) ON DELETE CASCADE, attempt_no INTEGER NOT NULL, state TEXT NOT NULL, started_at TEXT NOT NULL, ended_at TEXT, UNIQUE(job_id,attempt_no));
+CREATE TABLE job_steps(job_id TEXT NOT NULL REFERENCES jobs(id) ON DELETE CASCADE, attempt_no INTEGER NOT NULL, step_id TEXT NOT NULL, state TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY(job_id,attempt_no,step_id));
+CREATE TABLE artifacts(id TEXT PRIMARY KEY, job_id TEXT NOT NULL REFERENCES jobs(id) ON DELETE CASCADE, relative_path TEXT NOT NULL, sha256 TEXT NOT NULL, size_bytes INTEGER NOT NULL);
+CREATE TABLE checkpoints(job_id TEXT NOT NULL REFERENCES jobs(id) ON DELETE CASCADE, step_id TEXT NOT NULL, signature TEXT NOT NULL, manifest_json TEXT NOT NULL, PRIMARY KEY(job_id,step_id));
+CREATE TABLE budgets(job_id TEXT PRIMARY KEY REFERENCES jobs(id) ON DELETE CASCADE, limit_amount TEXT NOT NULL);
+CREATE TABLE api_requests(id TEXT PRIMARY KEY, job_id TEXT NOT NULL REFERENCES jobs(id) ON DELETE CASCADE, provider TEXT NOT NULL, model_id TEXT NOT NULL, operation TEXT NOT NULL, chunk_id TEXT NOT NULL, status TEXT NOT NULL, reserved_cost TEXT NOT NULL, estimated_cost TEXT, updated_at TEXT NOT NULL);
+CREATE TABLE consents(job_id TEXT PRIMARY KEY REFERENCES jobs(id) ON DELETE CASCADE, scope_hash TEXT NOT NULL, provider TEXT NOT NULL, text_data INTEGER NOT NULL, audio_data INTEGER NOT NULL, confirmed_at TEXT NOT NULL);
+CREATE TABLE model_catalog(provider TEXT NOT NULL, model_id TEXT NOT NULL, descriptor_json TEXT NOT NULL, fetched_at TEXT NOT NULL, PRIMARY KEY(provider,model_id));
+CREATE TABLE review_sessions(job_id TEXT PRIMARY KEY REFERENCES jobs(id) ON DELETE CASCADE, document_revision INTEGER NOT NULL, review_state TEXT NOT NULL, updated_at TEXT NOT NULL);
+CREATE TABLE output_commits(id TEXT PRIMARY KEY, job_id TEXT NOT NULL REFERENCES jobs(id) ON DELETE CASCADE, target_path TEXT NOT NULL, staging_path TEXT NOT NULL, expected_hash TEXT NOT NULL, state TEXT NOT NULL);
+CREATE TABLE job_events(job_id TEXT NOT NULL REFERENCES jobs(id) ON DELETE CASCADE, state TEXT NOT NULL, error_code TEXT, step_id TEXT, created_at TEXT NOT NULL);

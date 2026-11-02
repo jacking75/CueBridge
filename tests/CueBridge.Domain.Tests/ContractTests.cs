@@ -1,0 +1,50 @@
+using System.Text;
+using CueBridge.Domain.Common;
+using CueBridge.Domain.Jobs;
+using CueBridge.Domain.Media;
+using CueBridge.Domain.Subtitles;
+namespace CueBridge.Domain.Tests;
+public class ContractTests
+{
+    [Theory]
+    [InlineData("https://www.youtube.com/watch?v=abcdefghijk&list=whatever")]
+    [InlineData("http://youtu.be/abcdefghijk?t=15")]
+    [InlineData("https://m.youtube.com/watch?v=abcdefghijk")]
+    public void CanonicalUrlDropsTracking(string url)=>Assert.Equal("https://www.youtube.com/watch?v=abcdefghijk",VideoUrl.Parse(url).CanonicalUrl);
+    [Theory]
+    [InlineData("https://youtube.com.evil.test/watch?v=abcdefghijk")]
+    [InlineData("https://user@youtube.com/watch?v=abcdefghijk")]
+    [InlineData("https://youtube.com:444/watch?v=abcdefghijk")]
+    [InlineData("file:///C:/temp/a.mp4")]
+    [InlineData("--exec calc.exe")]
+    [InlineData("https://youtube.com/playlist?list=abc")]
+    [InlineData("https://youtu.be/../../test")]
+    public void UnsafeUrlsRejected(string url)=>Assert.Throws<AppException>(()=>VideoUrl.Parse(url));
+    [Fact] public void TerminalCannotRunAgain()=>Assert.Throws<InvalidOperationException>(()=>JobStateMachine.Require(JobState.Completed,JobState.Running));
+    [Fact] public void PauseIsNotCancel(){JobStateMachine.Require(JobState.Running,JobState.PauseRequested);JobStateMachine.Require(JobState.PauseRequested,JobState.Paused);Assert.Throws<InvalidOperationException>(()=>JobStateMachine.Require(JobState.Running,JobState.Cancelled));}
+    [Fact] public void AnthropicApiSttRejected()
+    { var s=new JobOptionsSnapshot(VideoUrl.Parse("https://youtu.be/abcdefghijk"),new(Path.GetTempPath()),new SubtitleOptions(SubtitleRoute.NewTranscription,"en","en",Provider:Provider.Anthropic,Stt:new(SttMode.Api,"whisper-1",ApiTimestampVerified:true)));Assert.Throws<AppException>(s.Validate); }
+    [Fact] public void SameLanguageNeedsNoProvider()
+    {new JobOptionsSnapshot(VideoUrl.Parse("https://youtu.be/abcdefghijk"),new(Path.GetTempPath()),new SubtitleOptions(SubtitleRoute.ExistingTrack,"en","en","manual:en")).Validate();}
+    [Fact] public void SnapshotCopyDoesNotMutateExisting()
+    {var old=new VideoOptions(720);var changed=old with{Height=1080};Assert.Equal(720,old.Height);Assert.Equal(1080,changed.Height);}
+    public const string Srt="1\n00:00:01,000 --> 00:00:03,000\nHello world.\nSecond line.\n\n2\n00:00:04,000 --> 00:00:06,000\nWelcome.\n";
+    [Theory][InlineData(false)][InlineData(true)] public void UnicodeRoundTrip(bool vtt)
+    {var d=SrtParser.Parse(Srt,"ko");d=d with{Cues=d.Cues.Select(c=>c with{SourceText="한글 👨‍👩‍👧‍👦 café"}).ToArray()};var parsed=SubtitleParser.Parse(SubtitleWriter.Write(d,vtt));Assert.Equal(d.Cues.Select(c=>c.SourceText),parsed.Cues.Select(c=>c.SourceText));Assert.Equal(d.Cues.Select(c=>c.StartMs),parsed.Cues.Select(c=>c.StartMs));}
+    [Fact] public void StrictUtf8RejectsCorruption()=>Assert.Throws<DecoderFallbackException>(()=>SubtitleParser.StrictUtf8.GetString([0xc3,0x28]));
+    [Theory][InlineData("1\n00:99:00,000 --> 00:00:02,000\nx")][InlineData("WEBVTT\n\ninvalid")][InlineData("1\n00:00:00 --> 00:00:02\nx")]
+    public void SyntaxErrorsHaveStableCode(string text)=>Assert.Equal("SUB-SYN-001",Assert.Throws<AppException>(()=>SubtitleParser.Parse(text)).Code);
+    [Fact] public void IndependentTimeContentAndReadabilityIssues()
+    {var d=new SubtitleDocument(Guid.NewGuid(),"ko",[new("x",-1,0,""),new("x",1,1,"한글"),new("z",0,500,"너무 빨리 나타나는 자막 텍스트")]);var r=SubtitleValidator.Validate(d,100);Assert.True(r.HasErrors);Assert.Contains(r.Issues,i=>i.Rule=="SUB-ID-001");Assert.Contains(r.Issues,i=>i.Rule=="SUB-TIME-001");Assert.Contains(r.Issues,i=>i.Rule=="SUB-TIME-002");Assert.Contains(r.Issues,i=>i.Rule=="SUB-READ-003");}
+    [Fact] public void GraphemesCountCombinedEmojiAsOne()=>Assert.Equal(2,SubtitleValidator.Graphemes("👨‍👩‍👧‍👦é"));
+    [Fact] public void OffsetRejectsNegativeInsteadOfClamp()=>Assert.Throws<AppException>(()=>SrtParser.Parse(Srt).Offset(-2000,null));
+    [Fact] public void OffsetKeepsOriginalTimes(){var d=SrtParser.Parse(Srt).Offset(500,null);Assert.Equal(1000,d.Cues[0].OriginalStartMs);Assert.Equal(1500,d.Cues[0].StartMs);}
+    [Fact] public void EditRejectsStaleRevision()=>Assert.Throws<AppException>(()=>SrtParser.Parse(Srt).Edit("c000001","edit",null,999));
+    [Fact] public void RollingNormalizationPreservesSeparateRepeatedSpeech()
+    {var d=new SubtitleDocument(Guid.NewGuid(),"en",[new("a",0,2000,"hello"),new("b",1000,3000,"hello world"),new("c",4000,5000,"hello world")]);var normalized=SubtitleNormalizer.Normalize(d);Assert.Equal("world",normalized.Document.Cues[1].SourceText);Assert.Equal("hello world",normalized.Document.Cues[2].SourceText);Assert.Single(normalized.Changes);}
+    [Fact] public void MissingQualityIsNotUpscaled()
+    {var m=new MediaMetadata(VideoUrl.Parse("https://youtu.be/abcdefghijk"),"test",1000,[],[new("a","mp4","avc1","aac",720,100)]);Assert.Throws<AppException>(()=>MediaSelectionResolver.Video(m,new(1080)));Assert.Equal(720,MediaSelectionResolver.Video(m,new(1080,MissingQuality:MissingQualityPolicy.BestBelow)).Video.Height);}
+    [Fact] public void AudioNeverSelectsVideo(){var m=new MediaMetadata(VideoUrl.Parse("https://youtu.be/abcdefghijk"),"test",1000,[],[new("a","mp4","avc1","aac",720,100)]);Assert.Throws<AppException>(()=>MediaSelectionResolver.Audio(m));}
+    [Fact] public void TenThousandCueRoundtrip()
+    {var d=new SubtitleDocument(Guid.NewGuid(),"en",Enumerable.Range(0,10000).Select(i=>new SubtitleCue($"c{i:000000}",i*2000L,i*2000L+1000,"hello")).ToArray());Assert.Equal(10000,SrtParser.Parse(SubtitleWriter.Write(d,false)).Cues.Count);}
+}

@@ -1,0 +1,12 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <Style Selector="Window"><Setter Property="FontSize" Value="14"/><Setter Property="FontFamily" Value="Malgun Gothic, Apple SD Gothic Neo, Noto Sans CJK KR, sans-serif"/><Setter Property="Background" Value="{DynamicResource SystemControlBackgroundAltHighBrush}"/></Style>
+ <Style Selector="Button"><Setter Property="MinHeight" Value="34"/><Setter Property="Padding" Value="12,6"/></Style>
+ <Style Selector="Button.primary"><Setter Property="Background" Value="#DCEEFF"/><Setter Property="BorderBrush" Value="#1687E8"/><Setter Property="BorderThickness" Value="1"/></Style>
+ <Style Selector="Button:focus-visible"><Setter Property="BorderBrush" Value="#006CC4"/><Setter Property="BorderThickness" Value="2"/></Style>
+ <Style Selector="Button.tool"><Setter Property="HorizontalContentAlignment" Value="Left"/><Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="MinHeight" Value="180"/><Setter Property="MinWidth" Value="270"/></Style>
+ <Style Selector="Border.panel"><Setter Property="BorderBrush" Value="#D1D6DE"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="5"/><Setter Property="Padding" Value="16"/></Style>
+ <Style Selector="TextBlock.heading"><Setter Property="FontSize" Value="20"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+ <Style Selector="TextBox"><Setter Property="MinHeight" Value="34"/></Style>
+ <Style Selector="ComboBox"><Setter Property="MinHeight" Value="34"/><Setter Property="HorizontalAlignment" Value="Stretch"/></Style>
+ <Style Selector="DataGrid"><Setter Property="GridLinesVisibility" Value="Horizontal"/><Setter Property="RowHeight" Value="36"/><Setter Property="IsReadOnly" Value="True"/></Style>
+</Styles>

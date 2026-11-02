@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CueBridge.Application/CueBridge.Application.csproj" />
+    <Project Path="src/CueBridge.Desktop/CueBridge.Desktop.csproj" />
+    <Project Path="src/CueBridge.Domain/CueBridge.Domain.csproj" />
+    <Project Path="src/CueBridge.Infrastructure/CueBridge.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CueBridge.Application.Tests/CueBridge.Application.Tests.csproj" />
+    <Project Path="tests/CueBridge.Desktop.Tests/CueBridge.Desktop.Tests.csproj" />
+    <Project Path="tests/CueBridge.Domain.Tests/CueBridge.Domain.Tests.csproj" />
+    <Project Path="tests/CueBridge.Infrastructure.Tests/CueBridge.Infrastructure.Tests.csproj" />
+  </Folder>
+</Solution>

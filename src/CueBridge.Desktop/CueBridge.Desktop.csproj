@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>WinExe</OutputType><AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault></PropertyGroup><ItemGroup>
+<ProjectReference Include="../CueBridge.Application/CueBridge.Application.csproj"/><ProjectReference Include="../CueBridge.Infrastructure/CueBridge.Infrastructure.csproj"/>
+<PackageReference Include="Avalonia"/><PackageReference Include="Avalonia.Desktop"/><PackageReference Include="Avalonia.Themes.Fluent"/><PackageReference Include="Avalonia.Controls.DataGrid"/><PackageReference Include="CommunityToolkit.Mvvm"/><PackageReference Include="Microsoft.Extensions.DependencyInjection"/><PackageReference Include="LibVLCSharp.Avalonia"/><PackageReference Include="VideoLAN.LibVLC.Windows" Condition="$([MSBuild]::IsOSPlatform('Windows')) And '$(IncludeNativeVlc)' != 'false'"/>
+<PackageReference Include="Tmds.DBus.Protocol"/>
+</ItemGroup><ItemGroup><AvaloniaResource Include="Assets/**"/></ItemGroup></Project>

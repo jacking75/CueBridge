@@ -426,3 +426,18 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# CueBridge personal/runtime data and local verification artifacts
+artifacts/
+*.db
+*.db-shm
+*.db-wal
+*.partial
+*.part
+*.dmp
+TestResults/
+tools/downloads/
+models/
+.env
+.env.*
+!tests/Fixtures/**

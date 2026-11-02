@@ -1,0 +1,1 @@
+<Project Sdk="Microsoft.NET.Sdk"><ItemGroup><ProjectReference Include="../CueBridge.Application/CueBridge.Application.csproj"/><PackageReference Include="Microsoft.Data.Sqlite"/></ItemGroup><ItemGroup><EmbeddedResource Include="Persistence/Migrations/*.sql"/></ItemGroup></Project>

@@ -1,0 +1,47 @@
+{
+  "VideoId": "lI7tMxzSJ7w",
+  "DurationMs": 4294000,
+  "Tracks": 158,
+  "Cues": 606,
+  "Validation": "\uC624\uB958 0 \u00B7 \uACBD\uACE0 792 \u00B7 \uC2E4\uC81C \uCCAD\uCDE8 \uB3D9\uAE30/\uC758\uBBF8: \uBBF8\uC2E4\uD589",
+  "Outputs": [
+    {
+      "Name": "existing.srt",
+      "Hash": "68C50DAC4D494A09559B8CB981E54D521BA60A027364987ECC0E1467107AFF9D",
+      "Size": 77633
+    },
+    {
+      "Name": "existing.vtt",
+      "Hash": "9EAE7BA9672B49C08A29A1AC94A32CB2BA8702ED238494F8D7877652B0D629BC",
+      "Size": 77641
+    },
+    {
+      "Video": {
+        "DurationMs": 4293996,
+        "Video": true,
+        "Audio": true,
+        "Height": 128,
+        "Container": "matroska,webm"
+      },
+      "Hash": "DB0DFE9F3570BC66D4DFEDC7647DF76965EC6C75EB89DAF893B082A094AB1689"
+    },
+    {
+      "Audio": {
+        "DurationMs": 4293997,
+        "Video": false,
+        "Audio": true,
+        "Height": 0,
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2"
+      },
+      "Hash": "F7FB38F8FD7F69B021EDC020D365FEAB77ED5FB17388ABFDEBA78A302E36602D"
+    },
+    {
+      "SttCues": 7,
+      "Hash": "4C11A3D2AF792D9740345ACC50A9E92C3D36ECE7BBB2583CB2D801A97BA95A83",
+      "Segment": "15-45s",
+      "DurationMs": 30000
+    }
+  ],
+  "FullMedia": true,
+  "AiCalls": 0
+}
