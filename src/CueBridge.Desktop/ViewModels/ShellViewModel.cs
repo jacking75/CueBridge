@@ -74,7 +74,7 @@ public sealed partial class ShellViewModel : ObservableObject
         var validation=await artifacts.ReadJsonAsync<ValidationReport>(job.Id,"validation/report.json",CancellationToken.None);
         decimal cost=await ledger.TotalAsync(job.Id,CancellationToken.None);
         string model=job.Snapshot.Options is SubtitleOptions s?$"공급사 {s.Provider} · 번역 {s.TranslationModel??"생략"} · 전사 {s.Stt?.Mode} {Path.GetFileName(s.Stt?.Model)}\n":"AI 호출 없음\n";
-        Details=$"{job.Title}\n{job.Snapshot.Kind} · {job.State}\n단계 {job.Step} · 시도 {job.Attempt} · {job.Reason}\n"+model+$"예상·예약·불명 포함 ${cost:0.######}\n"+string.Join("\n",outputs.Select(p=>$"{(File.Exists(p)?$"파일 있음 · {new FileInfo(p).Length:N0} bytes":"Missing")} · {p}"))+"\n"+(validation?.Summary??"자막 검사 미실행")+"\n실제 청취 동기·의미·사용자 수용은 별도 확인이다.";
+        Details=$"{job.Title}\n{StatusLabelConverter.Label(job.Snapshot.Kind)} · {StatusLabelConverter.Label(job.State)}\n단계 {job.Step} · 시도 {job.Attempt} · {job.Reason}\n"+model+$"예상·예약·불명 포함 ${cost:0.######}\n"+string.Join("\n",outputs.Select(p=>$"{(File.Exists(p)?$"파일 있음 · {new FileInfo(p).Length:N0} bytes":"파일 없음")} · {p}"))+"\n"+(validation?.Summary??"자막 검사 미실행")+"\n실제 청취 동기·의미·사용자 수용은 별도 확인이다.";
     }
     public async Task RefreshAsync()
     {

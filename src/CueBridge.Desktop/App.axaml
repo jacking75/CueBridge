@@ -1,3 +1,4 @@
-<Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="CueBridge.Desktop.App" RequestedThemeVariant="Light">
+<Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:services="using:CueBridge.Desktop.Services" x:Class="CueBridge.Desktop.App" RequestedThemeVariant="Light">
+ <Application.Resources><services:StatusLabelConverter x:Key="StatusLabel"/></Application.Resources>
  <Application.Styles><FluentTheme/><StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml"/><StyleInclude Source="/Styles/Tokens.axaml"/></Application.Styles>
 </Application>
