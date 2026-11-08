@@ -1,1 +1,30 @@
-<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:CueBridge.Desktop.ViewModels" x:Class="CueBridge.Desktop.Views.QueueView" x:DataType="vm:ShellViewModel"><Grid RowDefinitions="Auto,*,Auto,Auto"><StackPanel Orientation="Horizontal" Spacing="12"><TextBlock Classes="heading" Text="순차 작업 큐"/><TextBlock Text="{Binding Counts}"/></StackPanel><Border Grid.Row="1" Classes="panel" Margin="0,12"><DataGrid ItemsSource="{Binding Jobs}" SelectedItem="{Binding SelectedJob}" AutoGenerateColumns="False"><DataGrid.Columns><DataGridTextColumn IsReadOnly="True" Header="순서" Binding="{Binding QueueOrder}" Width="60"/><DataGridTextColumn IsReadOnly="True" Header="목적" Binding="{Binding Snapshot.Kind, Converter={StaticResource StatusLabel}}" Width="90"/><DataGridTextColumn IsReadOnly="True" Header="제목" Binding="{Binding Title}" Width="*"/><DataGridTextColumn IsReadOnly="True" Header="상태" Binding="{Binding State, Converter={StaticResource StatusLabel}}" Width="180"/><DataGridTextColumn IsReadOnly="True" Header="단계" Binding="{Binding Step}" Width="150"/><DataGridTextColumn IsReadOnly="True" Header="사유" Binding="{Binding Reason}" Width="160"/><DataGridTextColumn IsReadOnly="True" Header="시도" Binding="{Binding Attempt}" Width="60"/></DataGrid.Columns></DataGrid></Border><TextBlock Grid.Row="2" Text="{Binding Details}" TextWrapping="Wrap" MaxHeight="150"/><WrapPanel Grid.Row="3" Margin="0,12,0,0"><Button Content="시작·재개" Command="{Binding StartCommand}"/><Button Content="안전 지점 정지" Command="{Binding PauseCommand}"/><Button Content="선택 취소" Command="{Binding CancelCommand}"/><Button Content="분석한 draft를 선택 작업에 적용" Command="{Binding ApplyDraftToSelectedCommand}"/><Button Content="이 작업 보류·다음 계속" Command="{Binding DeferAndContinueCommand}"/><Button Content="가격·상한 재확인" Command="{Binding ResolveBudgetCommand}"/><Button Content="복구 확인·재시도" Command="{Binding RetryCommand}"/><Button Content="위로" Command="{Binding MoveUpCommand}"/><Button Content="아래로" Command="{Binding MoveDownCommand}"/><Button Content="이력만 제거" Command="{Binding RemoveCommand}"/><Button Content="파일 열기" Command="{Binding OpenFileCommand}"/><Button Content="폴더 열기" Command="{Binding OpenFolderCommand}"/><Button Content="자막 검토" Command="{Binding OpenReviewCommand}"/><Button Content="새 draft로 복제" Command="{Binding CloneCommand}"/></WrapPanel></Grid></UserControl>
+﻿<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:CueBridge.Desktop.ViewModels" x:Class="CueBridge.Desktop.Views.QueueView" x:DataType="vm:ShellViewModel">
+ <Grid RowDefinitions="Auto,*,Auto,Auto">
+  <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,14"><TextBlock Classes="heading" Text="순차 작업 큐"/><StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12"><TextBlock Classes="muted" Text="{Binding Counts}"/><Button Content="새 작업 +" Command="{Binding NavigateCommand}" CommandParameter="홈"/></StackPanel></Grid>
+  <Border Grid.Row="1" Classes="panel" Padding="0">
+   <Grid>
+    <DataGrid ItemsSource="{Binding Jobs}" SelectedItem="{Binding SelectedJob}" AutoGenerateColumns="False">
+     <DataGrid.Columns>
+      <DataGridTextColumn Header="#" Binding="{Binding QueueOrder}" Width="46"/>
+      <DataGridTextColumn Header="유형" Binding="{Binding Snapshot.Kind, Converter={StaticResource StatusLabel}}" Width="110"/>
+      <DataGridTextColumn Header="작업 이름" Binding="{Binding Title}" Width="*"/>
+      <DataGridTextColumn Header="상태" Binding="{Binding State, Converter={StaticResource StatusLabel}}" Width="140"/>
+      <DataGridTextColumn Header="단계" Binding="{Binding Step}" Width="110"/>
+      <DataGridTextColumn Header="시도" Binding="{Binding Attempt}" Width="48"/>
+     </DataGrid.Columns>
+    </DataGrid>
+    <StackPanel IsVisible="{Binding !Jobs.Count}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" Margin="20,40,20,20"><TextBlock Text="표시할 작업이 없습니다" FontWeight="SemiBold" HorizontalAlignment="Center"/><TextBlock Classes="muted" Text="새 작업을 시작하거나 필터를 변경하세요." HorizontalAlignment="Center"/></StackPanel>
+   </Grid>
+  </Border>
+  <Border Grid.Row="2" IsVisible="{Binding SelectedJob, Converter={x:Static ObjectConverters.IsNotNull}}" Classes="panel" Margin="0,10,0,0"><ScrollViewer MaxHeight="110"><TextBlock Classes="muted" Text="{Binding Details}"/></ScrollViewer></Border>
+  <Grid Grid.Row="3" ColumnDefinitions="*,Auto" Margin="0,10,0,0">
+   <StackPanel Orientation="Horizontal" Spacing="6"><Button Content="파일 열기" Command="{Binding OpenFileCommand}"/><Button Content="폴더 열기" Command="{Binding OpenFolderCommand}"/><Button Content="자막 검토" Command="{Binding OpenReviewCommand}"/><Button Content="새 작업으로 복제" Command="{Binding CloneCommand}"/></StackPanel>
+   <Menu Grid.Column="1" Background="Transparent"><MenuItem Header="작업 관리 ···">
+    <MenuItem Header="복구 확인·재시도" Command="{Binding RetryCommand}"/><MenuItem Header="이 작업 보류·다음 계속" Command="{Binding DeferAndContinueCommand}"/>
+    <MenuItem Header="분석한 옵션을 선택 작업에 적용" Command="{Binding ApplyDraftToSelectedCommand}"/><MenuItem Header="가격·상한 재확인" Command="{Binding ResolveBudgetCommand}"/>
+    <Separator/><MenuItem Header="위로 이동" Command="{Binding MoveUpCommand}"/><MenuItem Header="아래로 이동" Command="{Binding MoveDownCommand}"/>
+    <Separator/><MenuItem Header="이력만 제거" Command="{Binding RemoveCommand}"/>
+   </MenuItem></Menu>
+  </Grid>
+ </Grid>
+</UserControl>

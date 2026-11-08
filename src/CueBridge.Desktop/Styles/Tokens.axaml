@@ -1,12 +1,58 @@
-<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
- <Style Selector="Window"><Setter Property="FontSize" Value="14"/><Setter Property="FontFamily" Value="Malgun Gothic, Apple SD Gothic Neo, Noto Sans CJK KR, sans-serif"/><Setter Property="Background" Value="{DynamicResource SystemControlBackgroundAltHighBrush}"/></Style>
- <Style Selector="Button"><Setter Property="MinHeight" Value="34"/><Setter Property="Padding" Value="12,6"/></Style>
- <Style Selector="Button.primary"><Setter Property="Background" Value="#DCEEFF"/><Setter Property="BorderBrush" Value="#1687E8"/><Setter Property="BorderThickness" Value="1"/></Style>
- <Style Selector="Button:focus-visible"><Setter Property="BorderBrush" Value="#006CC4"/><Setter Property="BorderThickness" Value="2"/></Style>
- <Style Selector="Button.tool"><Setter Property="HorizontalContentAlignment" Value="Left"/><Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="MinHeight" Value="180"/><Setter Property="MinWidth" Value="270"/></Style>
- <Style Selector="Border.panel"><Setter Property="BorderBrush" Value="#D1D6DE"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="5"/><Setter Property="Padding" Value="16"/></Style>
- <Style Selector="TextBlock.heading"><Setter Property="FontSize" Value="20"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
- <Style Selector="TextBox"><Setter Property="MinHeight" Value="34"/></Style>
- <Style Selector="ComboBox"><Setter Property="MinHeight" Value="34"/><Setter Property="HorizontalAlignment" Value="Stretch"/></Style>
- <Style Selector="DataGrid"><Setter Property="GridLinesVisibility" Value="Horizontal"/><Setter Property="RowHeight" Value="36"/><Setter Property="IsReadOnly" Value="True"/></Style>
+﻿<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <Styles.Resources>
+  <ResourceDictionary>
+   <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Light">
+     <SolidColorBrush x:Key="CanvasBrush">#F3F5F9</SolidColorBrush>
+     <SolidColorBrush x:Key="SurfaceBrush">#FFFFFF</SolidColorBrush>
+     <SolidColorBrush x:Key="LineBrush">#E1E6EF</SolidColorBrush>
+     <SolidColorBrush x:Key="InkBrush">#1B2940</SolidColorBrush>
+     <SolidColorBrush x:Key="MutedBrush">#67758B</SolidColorBrush>
+     <SolidColorBrush x:Key="TintBrush">#EDF3FF</SolidColorBrush>
+    </ResourceDictionary>
+    <ResourceDictionary x:Key="Dark">
+     <SolidColorBrush x:Key="CanvasBrush">#141C2A</SolidColorBrush>
+     <SolidColorBrush x:Key="SurfaceBrush">#1C2738</SolidColorBrush>
+     <SolidColorBrush x:Key="LineBrush">#334157</SolidColorBrush>
+     <SolidColorBrush x:Key="InkBrush">#EBF0FA</SolidColorBrush>
+     <SolidColorBrush x:Key="MutedBrush">#A6B4CA</SolidColorBrush>
+     <SolidColorBrush x:Key="TintBrush">#263A5A</SolidColorBrush>
+    </ResourceDictionary>
+   </ResourceDictionary.ThemeDictionaries>
+  </ResourceDictionary>
+ </Styles.Resources>
+ <Style Selector="Window">
+  <Setter Property="FontSize" Value="13"/>
+  <Setter Property="FontFamily" Value="Malgun Gothic, Apple SD Gothic Neo, Noto Sans CJK KR, sans-serif"/>
+  <Setter Property="Background" Value="{DynamicResource CanvasBrush}"/>
+  <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
+ </Style>
+ <Style Selector="TextBlock"><Setter Property="VerticalAlignment" Value="Center"/></Style>
+ <Style Selector="TextBlock.heading"><Setter Property="FontSize" Value="21"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="LetterSpacing" Value="-0.5"/></Style>
+ <Style Selector="TextBlock.section"><Setter Property="FontSize" Value="14"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+ <Style Selector="TextBlock.muted"><Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/><Setter Property="FontSize" Value="12"/><Setter Property="TextWrapping" Value="Wrap"/></Style>
+ <Style Selector="Button"><Setter Property="MinHeight" Value="32"/><Setter Property="Padding" Value="12,6"/><Setter Property="CornerRadius" Value="6"/><Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/><Setter Property="BorderThickness" Value="1"/></Style>
+ <Style Selector="Button.primary"><Setter Property="Background" Value="#3569E8"/><Setter Property="Foreground" Value="White"/><Setter Property="BorderBrush" Value="#3569E8"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+ <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#2857CC"/><Setter Property="Foreground" Value="White"/></Style>
+ <Style Selector="Button:focus-visible /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="BorderBrush" Value="#5389FF"/><Setter Property="BorderThickness" Value="2"/></Style>
+ <Style Selector="Button.tool"><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="Padding" Value="16"/><Setter Property="MinHeight" Value="118"/><Setter Property="CornerRadius" Value="10"/></Style>
+ <Style Selector="Button.tool:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="{DynamicResource TintBrush}"/><Setter Property="BorderBrush" Value="#8BAAF2"/></Style>
+ <Style Selector="Button.nav"><Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="HorizontalContentAlignment" Value="Left"/><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="#B5C2D9"/><Setter Property="BorderThickness" Value="0"/><Setter Property="MinHeight" Value="39"/><Setter Property="Padding" Value="12,8"/></Style>
+ <Style Selector="Button.nav:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#22324C"/><Setter Property="Foreground" Value="White"/></Style>
+ <Style Selector="Button.nav.active"><Setter Property="Background" Value="#2D4E86"/><Setter Property="Foreground" Value="White"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+ <Style Selector="Button:disabled /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="{DynamicResource TintBrush}"/><Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/></Style>
+ <Style Selector="Button.nav:disabled /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="#7183A1"/></Style>
+ <Style Selector="Button.nav Path"><Setter Property="Stroke" Value="#B5C2D9"/></Style>
+ <Style Selector="Button.nav.active Path"><Setter Property="Stroke" Value="#8FB7FF"/></Style>
+ <Style Selector="Border.panel"><Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="10"/><Setter Property="Padding" Value="12"/></Style>
+ <Style Selector="TextBox"><Setter Property="MinHeight" Value="32"/><Setter Property="CornerRadius" Value="6"/><Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/><Setter Property="Padding" Value="9,6"/></Style>
+ <Style Selector="ComboBox"><Setter Property="MinHeight" Value="32"/><Setter Property="CornerRadius" Value="6"/><Setter Property="HorizontalAlignment" Value="Stretch"/></Style>
+ <Style Selector="CheckBox"><Setter Property="MinHeight" Value="28"/></Style>
+ <Style Selector="NumericUpDown"><Setter Property="MinHeight" Value="32"/><Setter Property="CornerRadius" Value="6"/></Style>
+ <Style Selector="DataGrid"><Setter Property="GridLinesVisibility" Value="Horizontal"/><Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource LineBrush}"/><Setter Property="RowHeight" Value="38"/><Setter Property="ColumnHeaderHeight" Value="36"/><Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/><Setter Property="BorderThickness" Value="0"/><Setter Property="IsReadOnly" Value="True"/></Style>
+ <Style Selector="DataGridColumnHeader"><Setter Property="Background" Value="{DynamicResource CanvasBrush}"/><Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/><Setter Property="FontSize" Value="12"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Padding" Value="10,0"/></Style>
+ <Style Selector="WrapPanel > Button"><Setter Property="Margin" Value="0,0,6,6"/></Style>
+ <Style Selector="GridSplitter"><Setter Property="Background" Value="Transparent"/></Style>
+ <Style Selector="TabControl"><Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/></Style>
+ <Style Selector="TabItem"><Setter Property="FontSize" Value="13"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="MinHeight" Value="36"/><Setter Property="Padding" Value="10,7"/></Style>
 </Styles>

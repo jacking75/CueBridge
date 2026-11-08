@@ -8,7 +8,7 @@ using CueBridge.Domain.Media;
 using CueBridge.Domain.Subtitles;
 namespace CueBridge.Application.Pipelines;
 public sealed class JobPipeline(IMetadataSource metadata, ISubtitleSource subtitles, IMediaDownloader download,
-    IMediaProcessor media, IArtifactStore artifacts, IOutputCommitter output, TranslationService translation, TranscriptionService transcription, IExecutionPreflight? preflight=null) : IJobPipeline
+    IMediaProcessor media, IArtifactStore artifacts, IOutputCommitter output, TranslationService translation, TranscriptionService transcription, IExecutionPreflight? preflight=null, IPostMediaDownloader? postDownload=null) : IJobPipeline
 {
     public async Task<PipelineResult> RunAsync(Job job, Func<string,Task> boundary, CancellationToken ct)
     {
@@ -28,7 +28,24 @@ public sealed class JobPipeline(IMetadataSource metadata, ISubtitleSource subtit
             if (target is null) warnings = true; else outputs.Add(target);
             await artifacts.WriteJsonAsync(job.Id,"outputs.json",outputs,ct);
         }
-        if (snapshot.Options is VideoOptions videoOptions)
+        if (snapshot.Options is XMediaOptions postOptions)
+        {
+            var attachments = (meta.Attachments ?? []).Where(a => a.Kind == "photo" ? postOptions.Images : postOptions.Videos).ToArray();
+            if (attachments.Length == 0) throw Errors.Selection("게시물에 선택한 종류의 다운로드 가능한 미디어가 없다.");
+            foreach (var attachment in attachments)
+            {
+                await boundary("DownloadPostMedia");
+                string file = await ReuseFileAsync(job, $"post-{attachment.Index}", snapshot.Hash,
+                    () => (postDownload ?? throw new AppException("ToolMissing", "X 미디어 다운로더가 없다.")).DownloadAsync(attachment, Path.Combine(root,"media"),ct), ct);
+                if (attachment.Kind != "photo")
+                {
+                    await boundary("ProbeVideo");
+                    if (!(await media.ProbeAsync(file,ct)).Video) throw new AppException("MediaInvalid", "다운로드한 X 동영상에 영상 스트림이 없다.");
+                }
+                await Commit(file, $"{name}-{attachment.Index:00}.{attachment.Extension}");
+            }
+        }
+        else if (snapshot.Options is VideoOptions videoOptions)
         {
             await boundary("DownloadVideo");
             string video = await ReuseFileAsync(job,"video",snapshot.Hash,() => download.DownloadVideoAsync(meta,videoOptions,Path.Combine(root,"media"),ct),ct);

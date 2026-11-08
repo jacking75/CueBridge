@@ -10,6 +10,13 @@ using CueBridge.Domain.Subtitles;
 namespace CueBridge.Application.Tests;
 public class BehaviorTests
 {
+    [Theory][InlineData(true)][InlineData(false)] public void XDownloadsOnlyProbeWhenVideosSelected(bool videos)
+    {
+        var snapshot=new JobOptionsSnapshot(VideoUrl.Parse("https://x.com/user/status/123"),new(Path.GetTempPath()),new XMediaOptions(true,videos));
+        var plan=ExecutionPlanBuilder.Build(snapshot);
+        Assert.Contains("DownloadPostMedia",plan);Assert.Equal(videos,plan.Contains("ProbeVideo"));
+        Assert.DoesNotContain("Translate",plan);Assert.DoesNotContain("Transcribe",plan);
+    }
     private static JobOptionsSnapshot Snapshot(PurposeOptions options)=>new(VideoUrl.Parse("https://youtu.be/abcdefghijk"),new(Path.GetTempPath()),options);
     [Fact] public void ExistingSubtitlesCannotDownloadMedia(){var plan=ExecutionPlanBuilder.Build(Snapshot(new SubtitleOptions(SubtitleRoute.ExistingTrack,"en","en","manual:en")));Assert.DoesNotContain("DownloadVideo",plan);Assert.DoesNotContain("DownloadAudio",plan);Assert.Contains("TranslationNotRequired",plan);}
     [Theory][InlineData(true)][InlineData(false)]public void DownloadsHaveNoAiSteps(bool video){var plan=ExecutionPlanBuilder.Build(Snapshot(video?new VideoOptions():new AudioOptions()));Assert.DoesNotContain("Translate",plan);Assert.DoesNotContain("Transcribe",plan);}

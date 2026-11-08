@@ -68,7 +68,7 @@ public sealed class RemoteCallGate(IRequestLedger ledger)
         attempts++;
         if(beforeRequest is not null)await beforeRequest();
         ct.ThrowIfCancellationRequested(); var options = (SubtitleOptions)job.Snapshot.Options; job.Snapshot.Validate();
-        if (options.Provider == Provider.None || operation == "transcription" && options.Provider != Provider.OpenAI) throw Errors.Selection("원격 공급사 조합을 실행할 수 없다.");
+        if (options.Provider is Provider.None or Provider.Local || operation == "transcription" && options.Provider != Provider.OpenAI) throw Errors.Selection("원격 공급사 조합을 실행할 수 없다.");
         if (options.Price?.Valid != true) throw new AppException("Budget","가격 확인이 만료되었다.");
         var request = new RemoteReservation(Guid.NewGuid(),job.Id,options.Provider,model,operation,chunk,maximum);
         await ledger.ReserveAsync(request,options.BudgetUsd,ct);
@@ -95,7 +95,7 @@ public sealed class TranslationService(IAiGateway ai, IArtifactStore artifacts, 
     {
         var options = (SubtitleOptions)job.Snapshot.Options;
         if (!options.NeedsTranslation && !semanticReview) return document;
-        if(semanticReview && (options.Provider==Provider.None || !options.TextConsent || string.IsNullOrEmpty(options.TranslationModel)))throw Errors.Selection("의미 검토는 공급사·번역 모델·텍스트 동의가 고정된 새 작업에서 실행해야 한다.");
+        if(semanticReview && (options.Provider==Provider.None || options.Provider!=Provider.Local&&!options.TextConsent || string.IsNullOrEmpty(options.TranslationModel)))throw Errors.Selection("의미 검토는 공급사·번역 모델·텍스트 동의가 고정된 새 작업에서 실행해야 한다.");
         var glossary = options.GlossaryHash is null ? new Dictionary<string,string>() : await artifacts.ReadJsonAsync<Dictionary<string,string>>(job.Id,$"input/glossary-{options.GlossaryHash}.json",ct) ?? throw Errors.Selection("선택한 용어집 snapshot 파일이 없다. 자동으로 다른 용어집을 전송하지 않는다.");
         var all = document.Cues; var targets = selected is null ? all : all.Where(c => selected.Contains(c.Id)).ToArray();
         var translated = all.ToDictionary(c => c.Id); int index = 0;
@@ -114,9 +114,9 @@ public sealed class TranslationService(IAiGateway ai, IArtifactStore artifacts, 
             if (cached is not null && cached.Count == chunk.Count && chunk.All(c => cached.ContainsKey(c.Id) && !string.IsNullOrWhiteSpace(cached[c.Id]))) values = cached;
             if (values is null)
             {
-                var price = options.Price!;
+                var price = options.Price;
                 int inputBound = Encoding.UTF8.GetByteCount(serialized) + 4000, outputBound = 8192;
-                decimal maximum = (inputBound * price.InputPerMillion + outputBound * price.OutputPerMillion) / 1000000m;
+                decimal maximum = options.Provider==Provider.Local ? 0 : (inputBound * price!.InputPerMillion + outputBound * price.OutputPerMillion) / 1000000m;
                 for(int repair=0;repair<=1&&values is null;repair++)
                 {
                     string requestKey=repair==0?key:key+"-schema-repair";
@@ -125,7 +125,13 @@ public sealed class TranslationService(IAiGateway ai, IArtifactStore artifacts, 
                     if(response is null)
                     {
                         var sent=repair==0?request:request with{Mode=request.Mode+"-schema-repair"};
-                        response=await gate.ExecuteAsync(job,options.TranslationModel!,"translation",requestKey,maximum,t=>ai.TranslateAsync(options.Provider,options.TranslationModel!,sent,t),r=>(r.InputTokens*price.InputPerMillion+r.OutputTokens*price.OutputPerMillion)/1000000m,ct,()=>boundary($"Translate:{index}"));
+                        if(options.Provider==Provider.Local)
+                        {
+                            job.Snapshot.Validate();
+                            await boundary($"Translate:{index}");
+                            response=await ai.TranslateAsync(Provider.Local,options.TranslationModel!,sent,ct);
+                        }
+                        else response=await gate.ExecuteAsync(job,options.TranslationModel!,"translation",requestKey,maximum,t=>ai.TranslateAsync(options.Provider,options.TranslationModel!,sent,t),r=>(r.InputTokens*price!.InputPerMillion+r.OutputTokens*price.OutputPerMillion)/1000000m,ct,()=>boundary($"Translate:{index}"));
                         await artifacts.WriteJsonAsync(job.Id,responsePath,response,ct);
                     }
                     try{values=new(TranslationResponseValidator.Parse(response.Json,request.Items));}

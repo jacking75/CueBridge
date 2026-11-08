@@ -8,6 +8,8 @@ if (-not $packageRoot.StartsWith($artifactRoot+[IO.Path]::DirectorySeparatorChar
 New-Item -ItemType Directory -Path $packageRoot -Force | Out-Null
 dotnet publish src/CueBridge.Desktop/CueBridge.Desktop.csproj -c Release -r $Rid --self-contained true -p:IncludeNativeVlc=false -p:PublishSingleFile=false -p:PublishTrimmed=false -o $packageRoot
 if ($LASTEXITCODE -ne 0) { throw 'Publish failed' }
+dotnet publish src/CueBridge.Cli/CueBridge.Cli.csproj -c Release -r $Rid --self-contained true -p:PublishSingleFile=false -p:PublishTrimmed=false -o (Join-Path $packageRoot 'cli')
+if ($LASTEXITCODE -ne 0) { throw 'CLI publish failed' }
 Copy-Item -LiteralPath (Join-Path $repo 'LICENSE') -Destination $packageRoot
 Copy-Item -LiteralPath (Join-Path $repo 'THIRD-PARTY-NOTICES.txt') -Destination $packageRoot
 Copy-Item -LiteralPath (Join-Path $repo 'licenses') -Destination $packageRoot -Recurse

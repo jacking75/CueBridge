@@ -24,17 +24,20 @@ public sealed class CompositionRoot : IAsyncDisposable
     private readonly SingleInstanceGuard guard;
     public ShellViewModel Shell => services.GetRequiredService<ShellViewModel>();
     public JobCoordinator Coordinator => services.GetRequiredService<JobCoordinator>();
-    public CompositionRoot(string? profile=null)
+    public CompositionRoot(string? profile=null,ILocalLlmService? localLlm=null)
     {
         var paths=new AppPaths(profile); guard=new SingleInstanceGuard(paths);
         var sc=new ServiceCollection(); sc.AddSingleton(paths); sc.AddSingleton(new SemaphoreSlim(1,1));
         sc.AddSingleton<SqliteConnectionFactory>(); sc.AddSingleton<IJobRepository,SqliteJobRepository>(); sc.AddSingleton<IRequestLedger,SqliteRequestLedger>();
         sc.AddSingleton<IArtifactStore,ArtifactStore>(); sc.AddSingleton<IOutputCommitter,OutputCommitter>(); sc.AddSingleton<CleanupService>(); sc.AddSingleton<ProcessRunner>(); sc.AddSingleton<ToolRegistry>(); sc.AddSingleton<SettingsStore>();
         sc.AddSingleton<IContentCache,ContentCache>();
-        sc.AddSingleton<YtDlpAdapter>(); sc.AddSingleton<IMetadataSource>(s=>s.GetRequiredService<YtDlpAdapter>()); sc.AddSingleton<ISubtitleSource>(s=>s.GetRequiredService<YtDlpAdapter>()); sc.AddSingleton<IMediaDownloader>(s=>s.GetRequiredService<YtDlpAdapter>());
+        sc.AddSingleton<YtDlpAdapter>(); sc.AddSingleton<XMediaAdapter>(); sc.AddSingleton<IMetadataSource,PlatformMetadataSource>();
+        sc.AddSingleton<IPostMediaDownloader>(s=>s.GetRequiredService<XMediaAdapter>());
+        sc.AddSingleton<ISubtitleSource>(s=>s.GetRequiredService<YtDlpAdapter>()); sc.AddSingleton<IMediaDownloader>(s=>s.GetRequiredService<YtDlpAdapter>());
         sc.AddSingleton<IMediaProcessor,FfmpegAdapter>(); sc.AddSingleton<ILocalTranscriber,WhisperCppAdapter>(); sc.AddSingleton<ISecretStore,OsSecretStore>();
         sc.AddSingleton(new HttpClient(new HttpClientHandler { AllowAutoRedirect=false }) { Timeout=TimeSpan.FromMinutes(5) });
         sc.AddSingleton<ToolInstaller>();sc.AddSingleton<LocalModelManager>();
+        sc.AddSingleton<OllamaClient>();sc.AddSingleton<ILocalLlmService>(s=>localLlm??s.GetRequiredService<OllamaClient>());
         sc.AddSingleton<IAiGateway,AiGateway>(); sc.AddSingleton<RemoteCallGate>(); sc.AddSingleton<TranslationService>(); sc.AddSingleton<TranscriptionService>();
         sc.AddSingleton<IExecutionPreflight,ExecutionPreflight>();
         sc.AddSingleton<IJobPipeline,JobPipeline>(); sc.AddSingleton<JobCoordinator>(); sc.AddSingleton<AnalyzeLinksHandler>();
@@ -43,5 +46,5 @@ public sealed class CompositionRoot : IAsyncDisposable
         var settings=services.GetRequiredService<SettingsStore>().Read();
         foreach(var (id,path) in settings.ToolPaths ?? []) { if(File.Exists(path)) services.GetRequiredService<ToolRegistry>().SetPath(id,path); }
     }
-    public async ValueTask DisposeAsync() { await Coordinator.DisposeAsync(); services.GetRequiredService<MediaPreviewService>().Dispose(); guard.Dispose(); await services.DisposeAsync(); }
+    public async ValueTask DisposeAsync() { Shell.Settings.CancelLocalModelDownloadCommand.Execute(null);await Coordinator.DisposeAsync(); services.GetRequiredService<MediaPreviewService>().Dispose(); guard.Dispose(); await services.DisposeAsync(); }
 }

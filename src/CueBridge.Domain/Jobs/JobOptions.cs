@@ -5,8 +5,13 @@ using System.Text;
 using CueBridge.Domain.Common;
 
 namespace CueBridge.Domain.Jobs;
-public enum JobKind { Subtitles, Video, Audio }
-public enum Provider { None, OpenAI, Anthropic }
+public enum JobKind { Subtitles, Video, Audio, XMedia }
+public enum Provider { None, OpenAI, Anthropic, Local }
+public static class LocalAiDefaults
+{
+    public const string Model = "qwen3:1.7b";
+    public const string PreviousModel = "qwen3:4b";
+}
 public enum SubtitleRoute { ExistingTrack, NewTranscription }
 public enum SttMode { Local, Api }
 public enum ConflictPolicy { Rename, Skip, Ask, Overwrite }
@@ -18,7 +23,9 @@ public record OutputOptions(string Directory, ConflictPolicy Conflict = Conflict
 [JsonDerivedType(typeof(SubtitleOptions), "subtitles")]
 [JsonDerivedType(typeof(VideoOptions), "video")]
 [JsonDerivedType(typeof(AudioOptions), "audio")]
+[JsonDerivedType(typeof(XMediaOptions), "x-media")]
 public abstract record PurposeOptions;
+public sealed record XMediaOptions(bool Images = true, bool Videos = true) : PurposeOptions;
 public sealed record VideoOptions(int? Height = null, string Container = "mkv", MissingQualityPolicy MissingQuality = MissingQualityPolicy.Ask, bool AllowTranscode = false, string? VideoFormat = null, string? AudioFormat = null) : PurposeOptions;
 public sealed record AudioOptions(string Format = "source", int BitrateKbps = 192, int SampleRateHz = 48000, int Channels = 2, bool AllowTranscode = false, string? AudioFormat = null) : PurposeOptions;
 public sealed record SttOptions(SttMode Mode = SttMode.Local, string Model = "", string ModelHash = "", string EnginePath = "", bool ApiTimestampVerified = false);
@@ -34,15 +41,20 @@ public sealed record SubtitleOptions(SubtitleRoute Route, string SourceLanguage,
     bool KeepMedia = false, string? GlossaryHash = null) : PurposeOptions
 {
     public bool NeedsTranslation => !string.Equals(SourceLanguage, TargetLanguage, StringComparison.OrdinalIgnoreCase);
-    public bool NeedsRemote => NeedsTranslation || Route == SubtitleRoute.NewTranscription && Stt?.Mode == SttMode.Api;
+    public bool NeedsRemote => NeedsTranslation && Provider != Provider.Local || Route == SubtitleRoute.NewTranscription && Stt?.Mode == SttMode.Api;
 }
 public sealed record JobOptionsSnapshot(SourceVideo Source, OutputOptions Output, PurposeOptions Options, int SchemaVersion = 1)
 {
-    public JobKind Kind => Options switch { SubtitleOptions => JobKind.Subtitles, VideoOptions => JobKind.Video, AudioOptions => JobKind.Audio, _ => throw new InvalidOperationException() };
+    public JobKind Kind => Options switch { SubtitleOptions => JobKind.Subtitles, VideoOptions => JobKind.Video, AudioOptions => JobKind.Audio, XMediaOptions => JobKind.XMedia, _ => throw new InvalidOperationException() };
     [JsonIgnore] public string Hash => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(this))));
     public void Validate()
     {
         if (SchemaVersion != 1 || !Path.IsPathFullyQualified(Output.Directory)) throw Errors.Selection("출력은 절대 경로여야 하며 지원 옵션 버전이 필요하다.");
+        bool isX = CueBridge.Domain.Media.VideoUrl.Parse(Source.CanonicalUrl).VideoId.StartsWith("x-", StringComparison.Ordinal);
+        if (isX != (Options is XMediaOptions)) throw Errors.Selection("X 게시물은 영상·이미지 다운로드 화면에서 처리해야 한다.");
+        if (Options is XMediaOptions { Images: false, Videos: false }) throw Errors.Selection("이미지 또는 동영상을 선택해야 한다.");
+        if (Options is VideoOptions v && (v.Container is not ("mkv" or "mp4" or "webm") || v.Height is <= 0)) throw Errors.Selection("영상 컨테이너는 mkv/mp4/webm, 높이는 양수 또는 null이어야 한다.");
+        if (Options is AudioOptions a && (a.Format is not ("source" or "mp3" or "m4a" or "wav") || a.BitrateKbps is < 8 or > 512 || a.SampleRateHz is < 8000 or > 192000 || a.Channels is < 1 or > 2)) throw Errors.Selection("오디오 형식·비트레이트·샘플레이트·채널 옵션이 올바르지 않다.");
         if (Options is AudioOptions audio && audio.Format != "source" && !audio.AllowTranscode) throw Errors.Selection("오디오 형식 변환을 허용해야 한다.");
         if (Options is not SubtitleOptions s) return;
         if (!s.Srt && !s.Vtt) throw Errors.Selection("자막 출력 형식을 선택해야 한다.");
@@ -54,6 +66,6 @@ public sealed record JobOptionsSnapshot(SourceVideo Source, OutputOptions Output
         if (s.NeedsTranslation && (s.Provider == Provider.None || string.IsNullOrEmpty(s.TranslationModel))) throw Errors.Selection("번역에는 공급사와 번역 모델이 필요하다.");
         if (s.NeedsRemote && (s.Price?.Valid != true || s.BudgetUsd <= 0)) throw new AppException("Budget", "확인된 가격과 양수의 USD 한도가 필요하다.");
         if(s.NeedsRemote && (s.Price!.Provider!=s.Provider || s.NeedsTranslation && (s.Price.ModelId!=s.TranslationModel || s.Price.InputPerMillion+s.Price.OutputPerMillion<=0) || s.Stt?.Mode==SttMode.Api && (s.Price.TranscriptionModelId!=s.Stt.Model || s.Price.AudioPerMinute<=0)))throw new AppException("Budget","선택 공급사·번역/전사 모델에 일치하는 공식 단가를 설정에서 확인해야 한다.");
-        if (s.NeedsTranslation && !s.TextConsent || s.Stt?.Mode == SttMode.Api && s.Route == SubtitleRoute.NewTranscription && !s.AudioConsent) throw Errors.Selection("텍스트·음성의 외부 전송 동의를 확인해야 한다.");
+        if (s.NeedsTranslation && s.Provider != Provider.Local && !s.TextConsent || s.Stt?.Mode == SttMode.Api && s.Route == SubtitleRoute.NewTranscription && !s.AudioConsent) throw Errors.Selection("텍스트·음성의 외부 전송 동의를 확인해야 한다.");
     }
 }

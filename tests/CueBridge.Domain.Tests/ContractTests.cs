@@ -6,6 +6,39 @@ using CueBridge.Domain.Subtitles;
 namespace CueBridge.Domain.Tests;
 public class ContractTests
 {
+    [Fact] public void AutomationCannotUseContainerAsOutputPath()
+    {
+        var source=VideoUrl.Parse("https://youtu.be/abcdefghijk");
+        Assert.Throws<AppException>(()=>new JobOptionsSnapshot(source,new(Path.GetTempPath()),new VideoOptions(Container:"../../outside")).Validate());
+        Assert.Throws<AppException>(()=>new JobOptionsSnapshot(source,new(Path.GetTempPath()),new AudioOptions(Format:"../../outside",AllowTranscode:true)).Validate());
+    }
+    [Theory]
+    [InlineData("https://x.com/user/status/1234567890123456789?s=20")]
+    [InlineData("https://twitter.com/user/status/1234567890123456789/photo/2")]
+    [InlineData("https://mobile.twitter.com/user/status/1234567890123456789/video/1")]
+    [InlineData("https://x.com/i/web/status/1234567890123456789")]
+    public void XLinksCanonicalizeToPost(string url)
+    {
+        var source=VideoUrl.Parse(url);
+        Assert.Equal("x-1234567890123456789",source.VideoId);
+        Assert.Equal("https://x.com/i/web/status/1234567890123456789",source.CanonicalUrl);
+    }
+    [Theory]
+    [InlineData("https://x.com/user")]
+    [InlineData("https://x.com/search?q=test")]
+    [InlineData("https://x.com.evil.test/user/status/123")]
+    [InlineData("https://x.com/user/status/abc")]
+    [InlineData("https://x.com/user/status/123/anything")]
+    public void XNonPostLinksRejected(string url)=>Assert.Throws<AppException>(()=>VideoUrl.Parse(url));
+    [Fact] public void XSnapshotRoundtripsAndRejectsWrongPurpose()
+    {
+        var snapshot=new JobOptionsSnapshot(VideoUrl.Parse("https://x.com/user/status/123"),new(Path.GetTempPath()),new XMediaOptions());
+        snapshot.Validate();
+        var copy=System.Text.Json.JsonSerializer.Deserialize<JobOptionsSnapshot>(System.Text.Json.JsonSerializer.Serialize(snapshot));
+        Assert.Equal(snapshot,copy); Assert.Equal(JobKind.XMedia,copy!.Kind);
+        Assert.Throws<AppException>(()=>(snapshot with{Options=new VideoOptions()}).Validate());
+        Assert.Throws<AppException>(()=>(snapshot with{Options=new XMediaOptions(false,false)}).Validate());
+    }
     [Theory]
     [InlineData("https://www.youtube.com/watch?v=abcdefghijk&list=whatever")]
     [InlineData("http://youtu.be/abcdefghijk?t=15")]
@@ -26,6 +59,18 @@ public class ContractTests
     { var s=new JobOptionsSnapshot(VideoUrl.Parse("https://youtu.be/abcdefghijk"),new(Path.GetTempPath()),new SubtitleOptions(SubtitleRoute.NewTranscription,"en","en",Provider:Provider.Anthropic,Stt:new(SttMode.Api,"whisper-1",ApiTimestampVerified:true)));Assert.Throws<AppException>(s.Validate); }
     [Fact] public void SameLanguageNeedsNoProvider()
     {new JobOptionsSnapshot(VideoUrl.Parse("https://youtu.be/abcdefghijk"),new(Path.GetTempPath()),new SubtitleOptions(SubtitleRoute.ExistingTrack,"en","en","manual:en")).Validate();}
+    [Fact] public void LocalTranslationNeedsNoRemoteConsentPriceOrBudget()
+    {
+        var options=new SubtitleOptions(SubtitleRoute.ExistingTrack,"en","ko","manual:en",Provider.Local,LocalAiDefaults.Model,BudgetUsd:0);
+        new JobOptionsSnapshot(VideoUrl.Parse("https://youtu.be/abcdefghijk"),new(Path.GetTempPath()),options).Validate();
+        Assert.True(options.NeedsTranslation);Assert.False(options.NeedsRemote);
+        Assert.Throws<AppException>(()=>new JobOptionsSnapshot(VideoUrl.Parse("https://youtu.be/abcdefghijk"),new(Path.GetTempPath()),options with{Provider=Provider.OpenAI}).Validate());
+    }
+    [Fact] public void LocalLlmCannotBeUsedAsRemoteSpeechProvider()
+    {
+        var options=new SubtitleOptions(SubtitleRoute.NewTranscription,"en","ko",Provider:Provider.Local,TranslationModel:LocalAiDefaults.Model,Stt:new(SttMode.Api,"whisper-1",ApiTimestampVerified:true));
+        Assert.Throws<AppException>(()=>new JobOptionsSnapshot(VideoUrl.Parse("https://youtu.be/abcdefghijk"),new(Path.GetTempPath()),options).Validate());
+    }
     [Fact] public void SnapshotCopyDoesNotMutateExisting()
     {var old=new VideoOptions(720);var changed=old with{Height=1080};Assert.Equal(720,old.Height);Assert.Equal(1080,changed.Height);}
     public const string Srt="1\n00:00:01,000 --> 00:00:03,000\nHello world.\nSecond line.\n\n2\n00:00:04,000 --> 00:00:06,000\nWelcome.\n";

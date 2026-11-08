@@ -17,6 +17,24 @@ public sealed class PipelineQueueTests:IDisposable
     private readonly SqliteJobRepository repo;private readonly ArtifactStore artifacts;private readonly SqliteRequestLedger ledger;private readonly OutputCommitter output;
     public PipelineQueueTests(){var factory=new SqliteConnectionFactory(new(root));factory.Initialize();repo=new(factory);artifacts=new(new(root));ledger=new(factory);output=new(factory,artifacts);}
     private Job Job(PurposeOptions o)=>new(Guid.NewGuid(),0,JobState.Queued,1,new(VideoUrl.Parse("https://youtu.be/abcdefghijk"),new(Path.Combine(root,"output")),o),"test");
+    [Theory][InlineData(true,true,4)][InlineData(true,false,2)][InlineData(false,true,2)]
+    public async Task XPipelineCommitsSelectedAttachmentsAndReusesDownloads(bool images,bool videos,int count)
+    {
+        var source=VideoUrl.Parse("https://x.com/user/status/1234567890123456789");
+        var fake=new Ports{Metadata=CueBridge.Infrastructure.Media.XMediaAdapter.ParseMetadata(source,XMediaTests.MixedPost)};
+        var remote=new RemoteCallGate(ledger);
+        var pipeline=new JobPipeline(fake,fake,fake,fake,artifacts,output,new(fake,artifacts,remote),new(fake,fake,fake,artifacts,remote),postDownload:fake);
+        var job=new Job(Guid.NewGuid(),0,JobState.Queued,1,new(source,new(Path.Combine(root,"output")),new XMediaOptions(images,videos)),"X post");
+        await repo.AddAsync(job);
+        Assert.IsType<XMediaOptions>((await repo.ListAsync()).Single().Snapshot.Options);
+        var result=await pipeline.RunAsync(job,_=>Task.CompletedTask,default);
+        Assert.Equal(count,result.Outputs.Count); Assert.All(result.Outputs,p=>Assert.True(File.Exists(p)));
+        Assert.Equal(0,fake.AiCalls+fake.VideoCalls+fake.AudioCalls+fake.TrackCalls);
+        Assert.Equal(videos?2:0,fake.Calls.Count(c=>c=="probe"));
+        var repeated=await pipeline.RunAsync(job,_=>Task.CompletedTask,default);
+        Assert.Equal(count,fake.PostCalls); Assert.Equal(result.Outputs,repeated.Outputs);
+        Assert.Equal(count,Directory.GetFiles(job.Snapshot.Output.Directory).Length);
+    }
     [Theory][InlineData("existing")][InlineData("new")][InlineData("video")][InlineData("audio")]
     public async Task RealPipelineEnforcesPurposeIsolation(string kind)
     {
@@ -58,11 +76,14 @@ public sealed class PipelineQueueTests:IDisposable
         public List<Guid>Order=[];public int MaximumActive;private int active;public TaskCompletionSource Started=new(TaskCreationOptions.RunContinuationsAsynchronously);
         public async Task<PipelineResult>RunAsync(Job job,Func<string,Task> boundary,CancellationToken ct){int count=Interlocked.Increment(ref active);MaximumActive=Math.Max(count,MaximumActive);Order.Add(job.Id);Started.TrySetResult();try{await Task.Delay(block?30000:100,ct);await boundary("test");if(job.Id==fail)throw new AppException("TestFailure","injected");return new([],false);}finally{Interlocked.Decrement(ref active);}}
     }
-    private sealed class Ports:IMetadataSource,ISubtitleSource,IMediaDownloader,IMediaProcessor,ILocalTranscriber,IAiGateway
+    private sealed class Ports:IMetadataSource,ISubtitleSource,IMediaDownloader,IMediaProcessor,ILocalTranscriber,IAiGateway,IPostMediaDownloader
     {
+        public MediaMetadata? Metadata;
+        public int PostCalls;
+        public async Task<string>DownloadAsync(PostMedia item,string dir,CancellationToken ct){PostCalls++;Directory.CreateDirectory(dir);string path=Path.Combine(dir,$"post-video-{item.Index}.{item.Extension}");await File.WriteAllTextAsync(path,$"media-{item.Index}",ct);return path;}
         public int VideoCalls,AudioCalls,TrackCalls,AiCalls;public bool AllowTranslation;public List<string>Calls=[];
         private static readonly SubtitleDocument Doc=new(Guid.NewGuid(),"en",[new("c000001",0,1000,"hello")]);
-        public Task<MediaMetadata>InspectAsync(SourceVideo s,CancellationToken ct)=>Task.FromResult(new MediaMetadata(s,"test",1000,[new("manual:en","en",true)],[new("video","mp4","avc1","aac",360,10),new("audio","m4a","none","aac",0,10)]));
+        public Task<MediaMetadata>InspectAsync(SourceVideo s,CancellationToken ct)=>Task.FromResult(Metadata ?? new MediaMetadata(s,"test",1000,[new("manual:en","en",true)],[new("video","mp4","avc1","aac",360,10),new("audio","m4a","none","aac",0,10)]));
         public async Task<string>DownloadTrackAsync(SourceVideo s,SubtitleTrack t,string dir,CancellationToken ct){TrackCalls++;Directory.CreateDirectory(dir);string p=Path.Combine(dir,"original.srt");await File.WriteAllTextAsync(p,SubtitleWriter.Write(Doc,false),ct);return p;}
         public async Task<string>DownloadVideoAsync(MediaMetadata m,VideoOptions o,string dir,CancellationToken ct){VideoCalls++;Calls.Add("video");Directory.CreateDirectory(dir);string p=Path.Combine(dir,"source-video.mkv");await File.WriteAllTextAsync(p,"video",ct);return p;}
         public async Task<string>DownloadAudioAsync(MediaMetadata m,AudioOptions o,string dir,CancellationToken ct){AudioCalls++;Directory.CreateDirectory(dir);string p=Path.Combine(dir,"source-audio.wav");await File.WriteAllTextAsync(p,"audio",ct);return p;}

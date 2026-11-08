@@ -10,15 +10,23 @@ public record MediaFormat(string Id, string Extension, string? VideoCodec, strin
     public bool HasAudio => !string.IsNullOrEmpty(AudioCodec) && AudioCodec != "none";
     public override string ToString() => $"{Id} · {Height}p · {Extension} · {VideoCodec}/{AudioCodec}";
 }
-public record MediaMetadata(SourceVideo Source, string Title, long DurationMs, IReadOnlyList<SubtitleTrack> Tracks, IReadOnlyList<MediaFormat> Formats);
+public record PostMedia(int Index, string Kind, string Url, string Extension);
+public record MediaMetadata(SourceVideo Source, string Title, long DurationMs, IReadOnlyList<SubtitleTrack> Tracks, IReadOnlyList<MediaFormat> Formats, IReadOnlyList<PostMedia>? Attachments = null);
 public static partial class VideoUrl
 {
     [GeneratedRegex("^[A-Za-z0-9_-]{11}$")] private static partial Regex IdPattern();
     public static SourceVideo Parse(string input)
     {
         if (!Uri.TryCreate(input.Trim(), UriKind.Absolute, out var u) || u.Scheme is not ("https" or "http") || u.UserInfo.Length != 0 || !u.IsDefaultPort)
-            throw Errors.Selection("지원하는 YouTube 단일 영상 링크가 필요하다.");
+            throw Errors.Selection("YouTube 영상 또는 X 게시물 링크가 필요하다.");
         var host = u.IdnHost.ToLowerInvariant();
+        if (host is "x.com" or "www.x.com" or "twitter.com" or "www.twitter.com" or "mobile.twitter.com" or "m.twitter.com")
+        {
+            var match = Regex.Match(u.AbsolutePath, @"^/(?:[A-Za-z0-9_]{1,15}/status|i/web/status|statuses)/([1-9][0-9]{0,19})(?:/(?:photo|video)/[1-4])?/?$");
+            if (!match.Success) throw Errors.Selection("X 단일 게시물 링크가 필요하다. 프로필·검색 링크는 지원하지 않는다.");
+            string postId = match.Groups[1].Value;
+            return new("x-" + postId, $"https://x.com/i/web/status/{postId}");
+        }
         if (host is not ("www.youtube.com" or "youtube.com" or "m.youtube.com" or "youtu.be")) throw Errors.Selection("허용되지 않은 호스트다.");
         string? id = host == "youtu.be" ? u.AbsolutePath.Trim('/') : u.AbsolutePath == "/watch" ?
             u.Query.TrimStart('?').Split('&').Where(x => x.StartsWith("v=", StringComparison.Ordinal)).Select(x => Uri.UnescapeDataString(x[2..])).SingleOrDefault() : null;

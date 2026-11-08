@@ -1,4 +1,80 @@
-<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:CueBridge.Desktop.ViewModels" x:Class="CueBridge.Desktop.Views.SettingsView" x:DataType="vm:SettingsViewModel"><Grid RowDefinitions="Auto,*,Auto,Auto"><TextBlock Classes="heading" Text="설정"/><TabControl Grid.Row="1" Margin="0,12"><TabItem Header="번역 AI·키"><ScrollViewer><StackPanel Spacing="10" Margin="16"><TextBlock Text="공급사 키는 별도로 보관한다. 모델 목록 조회는 유료 추론 시험이 아니다."/><ComboBox ItemsSource="{Binding Providers}" SelectedItem="{Binding Provider}"/><TextBox PasswordChar="?" Text="{Binding KeyInput}" Watermark="여기에 입력한다" AutomationProperties.Name="작업 입력 및 실행"/><CheckBox Content="이번 실행 메모리에서만 사용" IsChecked="{Binding SessionOnly}"/><TextBlock Text="{Binding SecretMode}"/><StackPanel Orientation="Horizontal" Spacing="8"><Button Content="키 저장" Command="{Binding SaveKeyCommand}"/><Button Content="키 삭제" Command="{Binding DeleteKeyCommand}"/><Button Content="모델 목록 조회" Command="{Binding RefreshModelsCommand}"/></StackPanel><ComboBox ItemsSource="{Binding Models}" SelectedItem="{Binding DefaultModel}"/><TextBlock Text="공급사 변경 시 모델 선택을 지운다. 기존 큐는 유지한다."/></StackPanel></ScrollViewer></TabItem>
-<TabItem Header="로컬 음성 인식"><ScrollViewer><StackPanel Spacing="10" Margin="16"><TextBlock Text="CPU whisper.cpp · 다국어 GGML 모델 · 최초 설치 후 오프라인 로컬 전사를 지원한다." TextWrapping="Wrap"/><TextBlock Text="whisper-cli 절대 경로"/><TextBox Text="{Binding LocalEngine}"/><Button Content="whisper-cli 선택" Command="{Binding ChooseEngineCommand}"/><TextBlock Text="모델 파일"/><TextBox Text="{Binding LocalModel}"/><Button Content="설치된 모델 선택" Command="{Binding ChooseModelCommand}"/><Button Content="앱 소유 모델 제거" Command="{Binding RemoveModelCommand}"/><Button Content="검증된 manifest로 모델 설치" Command="{Binding InstallModelCommand}"/><TextBlock Text="모델 크기·출처·SHA-256·라이선스를 설치 전에 확인한다." TextWrapping="Wrap"/></StackPanel></ScrollViewer></TabItem>
-<TabItem Header="비용·저장"><ScrollViewer><StackPanel Spacing="10" Margin="16"><TextBlock Text="출력 기본 폴더"/><TextBox Text="{Binding OutputDirectory}"/><TextBlock Text="작업별 USD 한도"/><NumericUpDown Value="{Binding BudgetUsd}" Minimum="0.01" Increment="0.1"/><TextBlock Text="입력 USD / 100만 토큰"/><NumericUpDown Value="{Binding InputPrice}" Minimum="0"/><TextBlock Text="출력 USD / 100만 토큰"/><NumericUpDown Value="{Binding OutputPrice}" Minimum="0"/><TextBlock Text="API STT 단가 모델"/><TextBox Text="{Binding TranscriptionPriceModel}"/><TextBlock Text="API STT USD / 분"/><NumericUpDown Value="{Binding AudioPrice}" Minimum="0" Increment="0.001" FormatString="0.000000"/><TextBlock Text="공식 가격 출처 HTTPS 링크"/><TextBox Text="{Binding PriceSource}"/><CheckBox Content="선택 공급사·모델의 공식 가격을 확인했다 (30일 유효)" IsChecked="{Binding PriceConfirmed}"/><CheckBox Content="어두운 테마" IsChecked="{Binding DarkTheme}"/><TextBlock Text="가격 미확인은 실행을 차단한다. 상한은 다음 요청 발송을 제어한다." TextWrapping="Wrap"/></StackPanel></ScrollViewer></TabItem>
-<TabItem Header="도구·진단·개인정보"><ScrollViewer><StackPanel Spacing="10" Margin="16"><TextBlock Text="{Binding DataLocation}" TextWrapping="Wrap"/><Button Content="도구·버전·해시 진단" Command="{Binding CheckToolsCommand}"/><DataGrid ItemsSource="{Binding ToolStatuses}" AutoGenerateColumns="True" Height="190"/><ComboBox ItemsSource="{Binding ToolIds}" SelectedItem="{Binding ToolId}"/><TextBox Text="{Binding ToolPath}" Watermark="여기에 입력한다"/><Button Content="고정 manifest로 도구 설치" Command="{Binding InstallToolCommand}"/><Button Content="도구 경로 지정" Command="{Binding SetToolPathCommand}"/><Button Content="비밀 없는 진단 미리보기" Command="{Binding PreviewDiagnosticsCommand}"/><TextBox Text="{Binding DiagnosticPreview}" AcceptsReturn="True" Height="170"/><Button Content="진단 로컬 저장" Command="{Binding ExportDiagnosticsCommand}"/><Button Content="비활성 캐시 정리" Command="{Binding ClearCacheCommand}"/><TextBlock Text="작업 파일은 원문을 포함한다. DB·설정·진단에는 키·본문·서명 URL을 넣지 않는다. 자동 업로드는 없다." TextWrapping="Wrap"/></StackPanel></ScrollViewer></TabItem></TabControl><TextBlock Grid.Row="2" Text="{Binding Message}" TextWrapping="Wrap"/><StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8" Margin="0,10,0,0"><Button Content="기본값 draft 초기화" Command="{Binding ResetCommand}"/><Button Content="일반 설정 취소" Command="{Binding DiscardCommand}"/><Button Classes="primary" Content="적용 (새 작업 기본값)" Command="{Binding ApplyCommand}"/></StackPanel></Grid></UserControl>
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:CueBridge.Desktop.ViewModels" x:Class="CueBridge.Desktop.Views.SettingsView" x:DataType="vm:SettingsViewModel">
+ <Grid RowDefinitions="Auto,*,Auto">
+  <StackPanel Spacing="3" Margin="0,0,0,14"><TextBlock Classes="heading" Text="설정"/><TextBlock Classes="muted" Text="작업에 사용할 도구, 모델, 저장 기본값을 관리합니다."/></StackPanel>
+  <TabControl Grid.Row="1" Background="Transparent"><TabItem Header="번역 AI"><ScrollViewer HorizontalScrollBarVisibility="Disabled"><Grid ColumnDefinitions="*,12,*" Margin="0,12,0,0">
+ <Border Classes="panel" VerticalAlignment="Top"><StackPanel Spacing="10">
+  <TextBlock Classes="section" Text="번역 실행 방식"/>
+  <ComboBox ItemsSource="{Binding Providers}" SelectedItem="{Binding Provider}" AutomationProperties.Name="기본 번역 실행 방식" IsEnabled="{Binding !IsDownloadingLocalModel}">
+   <ComboBox.ItemTemplate><DataTemplate><TextBlock x:CompileBindings="False" Text="{Binding Converter={StaticResource StatusLabel}}"/></DataTemplate></ComboBox.ItemTemplate>
+  </ComboBox>
+  <StackPanel IsVisible="{Binding IsLocalProvider}" Spacing="9">
+   <TextBlock Classes="section" Text="내 PC에서 자막 번역" Margin="0,6,0,0"/>
+   <TextBlock Classes="muted" Text="기본값은 로컬 LLM입니다. API 키와 유료 API 비용 없이 자막을 번역합니다."/>
+   <TextBlock Classes="muted" Text="최초 사용 시 Ollama와 모델이 필요합니다. 모델은 다운로드 버튼을 눌렀을 때만 설치하며, 설치 후 번역은 로컬에서 처리합니다."/>
+   <TextBlock Classes="muted" Text="음성 인식용 whisper 모델은 ‘로컬 음성 인식’ 탭에서 별도로 관리합니다."/>
+  </StackPanel>
+  <StackPanel IsVisible="{Binding IsRemoteProvider}" Spacing="9">
+   <TextBlock Classes="muted" Text="선택한 공급사의 API 키를 입력하세요."/>
+   <TextBox PasswordChar="●" Text="{Binding KeyInput}" Watermark="API 키를 입력하세요" AutomationProperties.Name="API 키"/>
+   <CheckBox Content="이번 실행 메모리에서만 사용" IsChecked="{Binding SessionOnly}"/>
+   <TextBlock Classes="muted" Text="{Binding SecretMode}"/>
+   <WrapPanel><Button Content="키 저장" Command="{Binding SaveKeyCommand}"/><Button Content="키 삭제" Command="{Binding DeleteKeyCommand}"/><Button Content="모델 목록 조회" Command="{Binding RefreshModelsCommand}"/></WrapPanel>
+  </StackPanel>
+ </StackPanel></Border>
+ <Border Grid.Column="2" Classes="panel" VerticalAlignment="Top"><StackPanel Spacing="10">
+  <TextBlock Classes="section" Text="기본 번역 모델"/>
+  <StackPanel IsVisible="{Binding IsLocalProvider}" Spacing="10">
+   <Border Background="{DynamicResource TintBrush}" CornerRadius="6" Padding="12"><StackPanel Spacing="5"><TextBlock Text="{Binding LocalLlmName}" FontWeight="SemiBold" FontSize="16"/><TextBlock Classes="muted" Text="Qwen3 1.7B · 다운로드 약 1.4 GB"/></StackPanel></Border>
+   <TextBlock Classes="muted" Text="{Binding LocalLlmStatus}" AutomationProperties.Name="로컬 LLM 설치 상태"/>
+   <ProgressBar IsVisible="{Binding IsDownloadingLocalModel}" IsIndeterminate="{Binding IsLocalDownloadIndeterminate}" Value="{Binding LocalModelDownloadPercent}" Minimum="0" Maximum="100" Height="5"/>
+   <WrapPanel><Button Classes="primary" Content="기본 모델 다운로드" Command="{Binding DownloadLocalModelCommand}" IsVisible="{Binding !IsLocalModelInstalled}"/><Button Content="다운로드 취소" Command="{Binding CancelLocalModelDownloadCommand}" IsVisible="{Binding IsDownloadingLocalModel}"/><Button Content="설치 상태 확인" Command="{Binding RefreshLocalModelCommand}"/></WrapPanel>
+   <Button Content="Ollama 설치 페이지 열기 ↗" Command="{Binding OpenOllamaDownloadCommand}" IsVisible="{Binding OllamaUnavailable}"/>
+   <TextBlock Classes="muted" Text="설치된 모델은 다시 다운로드하지 않습니다. 다운로드 중에는 취소할 수 있습니다."/>
+  </StackPanel>
+  <StackPanel IsVisible="{Binding IsRemoteProvider}" Spacing="9">
+   <ComboBox ItemsSource="{Binding Models}" SelectedItem="{Binding DefaultModel}"/>
+   <TextBlock Classes="muted" Text="공급사 변경 시 모델을 다시 선택하세요. 기존 작업 큐의 모델은 유지합니다."/>
+  </StackPanel>
+ </StackPanel></Border>
+</Grid></ScrollViewer></TabItem><TabItem Header="로컬 음성 인식"><ScrollViewer HorizontalScrollBarVisibility="Disabled"><Grid ColumnDefinitions="*,12,*" Margin="0,12,0,0"><Border Grid.Column="0" Classes="panel" VerticalAlignment="Top"><StackPanel Spacing="9"><TextBlock Classes="section" Text="로컬 전사 엔진" Margin="0,0,0,4"/><TextBlock Text="CPU whisper.cpp · 다국어 GGML 모델 · 최초 설치 후 오프라인 로컬 전사를 지원한다." TextWrapping="Wrap" Classes="muted" />
+<TextBlock Text="whisper-cli 절대 경로" TextWrapping="Wrap" Classes="muted" />
+<TextBox Text="{Binding LocalEngine}" />
+<Button Content="whisper-cli 선택" Command="{Binding ChooseEngineCommand}" /></StackPanel></Border>
+<Border Grid.Column="2" Classes="panel" VerticalAlignment="Top"><StackPanel Spacing="9"><TextBlock Classes="section" Text="음성 인식 모델" Margin="0,0,0,4"/><TextBlock Text="모델 파일" TextWrapping="Wrap" Classes="muted" />
+<TextBox Text="{Binding LocalModel}" />
+<Button Content="설치된 모델 선택" Command="{Binding ChooseModelCommand}" />
+<Button Content="앱 소유 모델 제거" Command="{Binding RemoveModelCommand}" />
+<Button Content="검증된 manifest로 모델 설치" Command="{Binding InstallModelCommand}" />
+<TextBlock Text="모델 크기·출처·SHA-256·라이선스를 설치 전에 확인한다." TextWrapping="Wrap" Classes="muted" /></StackPanel></Border></Grid></ScrollViewer></TabItem>
+<TabItem Header="비용·저장"><ScrollViewer HorizontalScrollBarVisibility="Disabled"><Grid ColumnDefinitions="*,12,*" Margin="0,12,0,0"><Border Grid.Column="0" Classes="panel" VerticalAlignment="Top"><StackPanel Spacing="9"><TextBlock Classes="section" Text="저장 및 화면" Margin="0,0,0,4"/><TextBlock Text="출력 기본 폴더" TextWrapping="Wrap" Classes="muted" />
+<TextBox Text="{Binding OutputDirectory}" />
+<TextBlock Text="작업별 USD 한도" TextWrapping="Wrap" Classes="muted" />
+<NumericUpDown Value="{Binding BudgetUsd}" Minimum="0.01" Increment="0.1" />
+<CheckBox Content="어두운 테마" IsChecked="{Binding DarkTheme}" /></StackPanel></Border>
+<Border Grid.Column="2" Classes="panel" VerticalAlignment="Top"><StackPanel Spacing="9"><TextBlock Classes="section" Text="API 가격 및 비용" Margin="0,0,0,4"/><TextBlock Text="입력 USD / 100만 토큰" TextWrapping="Wrap" Classes="muted" />
+<NumericUpDown Value="{Binding InputPrice}" Minimum="0" />
+<TextBlock Text="출력 USD / 100만 토큰" TextWrapping="Wrap" Classes="muted" />
+<NumericUpDown Value="{Binding OutputPrice}" Minimum="0" />
+<TextBlock Text="API STT 단가 모델" TextWrapping="Wrap" Classes="muted" />
+<TextBox Text="{Binding TranscriptionPriceModel}" />
+<TextBlock Text="API STT USD / 분" TextWrapping="Wrap" Classes="muted" />
+<NumericUpDown Value="{Binding AudioPrice}" Minimum="0" Increment="0.001" FormatString="0.000000" />
+<TextBlock Text="공식 가격 출처 HTTPS 링크" TextWrapping="Wrap" Classes="muted" />
+<TextBox Text="{Binding PriceSource}" />
+<CheckBox IsChecked="{Binding PriceConfirmed}"><TextBlock Text="선택 공급사·모델의 공식 가격을 확인했다 (30일 유효)" TextWrapping="Wrap" /></CheckBox>
+<TextBlock Text="가격 미확인은 실행을 차단한다. 상한은 다음 요청 발송을 제어한다." TextWrapping="Wrap" Classes="muted" /></StackPanel></Border></Grid></ScrollViewer></TabItem>
+<TabItem Header="도구·진단·개인정보"><ScrollViewer HorizontalScrollBarVisibility="Disabled"><Grid ColumnDefinitions="*,12,*" Margin="0,12,0,0"><Border Grid.Column="0" Classes="panel" VerticalAlignment="Top"><StackPanel Spacing="9"><TextBlock Classes="section" Text="외부 도구" Margin="0,0,0,4"/><TextBlock Text="{Binding DataLocation}" TextWrapping="Wrap" Classes="muted" />
+<Button Content="도구·버전·해시 진단" Command="{Binding CheckToolsCommand}" />
+<DataGrid ItemsSource="{Binding ToolStatuses}" AutoGenerateColumns="True" Height="190" />
+<ComboBox ItemsSource="{Binding ToolIds}" SelectedItem="{Binding ToolId}" />
+<TextBox Text="{Binding ToolPath}" Watermark="여기에 입력한다" />
+<Button Content="고정 manifest로 도구 설치" Command="{Binding InstallToolCommand}" />
+<Button Content="도구 경로 지정" Command="{Binding SetToolPathCommand}" /></StackPanel></Border>
+<Border Grid.Column="2" Classes="panel" VerticalAlignment="Top"><StackPanel Spacing="9"><TextBlock Classes="section" Text="진단 및 개인정보" Margin="0,0,0,4"/><Button Content="비밀 없는 진단 미리보기" Command="{Binding PreviewDiagnosticsCommand}" />
+<TextBox Text="{Binding DiagnosticPreview}" AcceptsReturn="True" Height="170" />
+<Button Content="진단 로컬 저장" Command="{Binding ExportDiagnosticsCommand}" />
+<Button Content="비활성 캐시 정리" Command="{Binding ClearCacheCommand}" />
+<TextBlock Text="작업 파일은 원문을 포함한다. DB·설정·진단에는 키·본문·서명 URL을 넣지 않는다. 자동 업로드는 없다." TextWrapping="Wrap" Classes="muted" /></StackPanel></Border></Grid></ScrollViewer></TabItem></TabControl>
+  <Border Grid.Row="2" Classes="panel" Padding="12,9" Margin="0,12,0,0"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="muted" Text="{Binding Message}" Margin="0,0,12,0"/><StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"><Button Content="기본값 초기화" Command="{Binding ResetCommand}"/><Button Content="취소" Command="{Binding DiscardCommand}"/><Button Classes="primary" Content="설정 적용" Command="{Binding ApplyCommand}"/></StackPanel></Grid></Border>
+ </Grid>
+</UserControl>

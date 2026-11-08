@@ -4,6 +4,7 @@ using CueBridge.Domain.Subtitles;
 namespace CueBridge.Application.Abstractions;
 public interface IMetadataSource { Task<MediaMetadata> InspectAsync(SourceVideo source, CancellationToken ct); }
 public interface ISubtitleSource { Task<string> DownloadTrackAsync(SourceVideo source, SubtitleTrack track, string workspace, CancellationToken ct); }
+public interface IPostMediaDownloader { Task<string> DownloadAsync(PostMedia attachment, string workspace, CancellationToken ct); }
 public interface IMediaDownloader
 {
     Task<string> DownloadVideoAsync(MediaMetadata metadata, VideoOptions options, string workspace, CancellationToken ct);
@@ -50,6 +51,12 @@ public interface IAiGateway
     Task<IReadOnlyList<ModelDescriptor>> ModelsAsync(Provider provider, CancellationToken ct);
     Task<TranslationResult> TranslateAsync(Provider provider, string model, TranslationRequest request, CancellationToken ct);
     Task<IReadOnlyList<SubtitleCue>> TranscribeAsync(SubtitleOptions options, string audio, CancellationToken ct);
+}
+public record LocalModelDownloadProgress(string Status, long Completed = 0, long Total = 0);
+public interface ILocalLlmService
+{
+    Task<IReadOnlyList<ModelDescriptor>> ModelsAsync(CancellationToken ct);
+    Task PullAsync(string model, IProgress<LocalModelDownloadProgress>? progress, CancellationToken ct);
 }
 public interface ILocalTranscriber { Task<SubtitleDocument> TranscribeAsync(SttOptions options, string audio, string language, CancellationToken ct); }
 public interface IArtifactStore

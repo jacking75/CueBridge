@@ -34,7 +34,7 @@ public sealed partial class ShellViewModel : ObservableObject
     [ObservableProperty] private string statusText="준비";
     [ObservableProperty] private string details="선택한 작업이 없다.";
     [ObservableProperty] private string historyFilter="전체";
-    public string[] HistoryFilters => ["전체","Subtitles","Video","Audio","Completed","Failed","Cancelled"];
+    public string[] HistoryFilters => ["전체","Subtitles","Video","XMedia","Audio","Completed","Failed","Cancelled"];
     public ObservableCollection<Job> Jobs { get; }=[];
     public ObservableCollection<Job> History { get; }=[];
     public string QueueMode => Coordinator.Mode;
@@ -51,17 +51,17 @@ public sealed partial class ShellViewModel : ObservableObject
     public bool IsHome=>Page=="홈"; public bool IsSubtitles=>Page=="자막"; public bool IsVideo=>Page=="영상"; public bool IsAudio=>Page=="오디오";
     public bool IsQueue=>Page=="큐"; public bool IsHistory=>Page=="이력"; public bool IsSettings=>Page=="설정"; public bool IsReview=>Page=="검토";
     public ShellViewModel(IJobRepository repo,IArtifactStore files,IRequestLedger requests,IOutputCommitter output,JobCoordinator coordinator,DialogService dialogs,
-        AnalyzeLinksHandler analyzer,SettingsStore settings,IAiGateway ai,ISecretStore secrets,ToolRegistry tools,AppPaths paths,MediaPreviewService preview,CleanupService cleanup,TranslationService translation,IMetadataSource metadataSource,IMediaDownloader downloader,IMediaProcessor mediaProcessor,SemaphoreSlim executionGate,LocalModelManager models)
+        AnalyzeLinksHandler analyzer,SettingsStore settings,IAiGateway ai,ISecretStore secrets,ToolRegistry tools,AppPaths paths,MediaPreviewService preview,CleanupService cleanup,TranslationService translation,IMetadataSource metadataSource,IMediaDownloader downloader,IMediaProcessor mediaProcessor,SemaphoreSlim executionGate,LocalModelManager models,ILocalLlmService localLlm)
     {
         repository=repo;artifacts=files;ledger=requests;committer=(OutputCommitter)output;Coordinator=coordinator;Dialogs=dialogs;
         Subtitles=new(this,analyzer,repo,settings,files,ai);Video=new(this,analyzer,repo,settings,files);Audio=new(this,analyzer,repo,settings,files);
-        Settings=new(this,settings,secrets,ai,tools,paths,files,models);Review=new(this,files,preview,cleanup,translation,output);
+        Settings=new(this,settings,secrets,ai,tools,paths,files,models,localLlm);Review=new(this,files,preview,cleanup,translation,output);
         Review.MetadataSource=metadataSource;Review.Downloader=downloader;Review.MediaProcessor=mediaProcessor;Review.ExecutionGate=executionGate;
         coordinator.Changed+=()=>Dispatcher.UIThread.Post(async ()=>await RefreshAsync());
         coordinator.Notice+=message=>Dispatcher.UIThread.Post(()=>StatusText=message);
     }
     public async Task InitializeAsync()
-    { try { await repository.RecoverAsync();await committer.RecoverAsync(CancellationToken.None);await RefreshAsync(); if(Jobs.Any(j=>j.State==JobState.Interrupted)) StatusText="중단된 작업이 있다. 선택 후 복구 확인·재시도를 눌러야 한다. 자동 재개하지 않는다."; }catch(Exception ex){StatusText=Errors.Safe(ex);} }
+    { try { await repository.RecoverAsync();await committer.RecoverAsync(CancellationToken.None);await RefreshAsync(); if(Jobs.Any(j=>j.State==JobState.Interrupted)) StatusText="중단된 작업이 있다. 선택 후 복구 확인·재시도를 눌러야 한다. 자동 재개하지 않는다."; }catch(Exception ex){StatusText=Errors.Safe(ex);} if(Settings.IsLocalProvider)await Settings.RefreshLocalModelCommand.ExecuteAsync(null); }
     partial void OnPageChanged(string value)
     { foreach(string p in new[]{nameof(IsHome),nameof(IsSubtitles),nameof(IsVideo),nameof(IsAudio),nameof(IsQueue),nameof(IsHistory),nameof(IsSettings),nameof(IsReview),nameof(Title)})OnPropertyChanged(p); }
     partial void OnHistoryFilterChanged(string value)=>UpdateHistory();
@@ -144,7 +144,7 @@ public sealed partial class ShellViewModel : ObservableObject
         try
         {
             if(SelectedJob is not {} job)return;
-            JobDraftViewModel draft=job.Snapshot.Kind switch{JobKind.Subtitles=>Subtitles,JobKind.Video=>Video,_=>Audio};
+            JobDraftViewModel draft=job.Snapshot.Kind switch{JobKind.Subtitles=>Subtitles,JobKind.Video or JobKind.XMedia=>Video,_=>Audio};
             var row=draft.Rows.FirstOrDefault(r=>r.Analysis.Source?.VideoId==job.Snapshot.Source.VideoId&&r.Analysis.Status=="Ready")??throw Errors.Selection("먼저 새 draft로 복제하고 해당 목적 화면에서 분석·트랙·포맷·모델을 선택해야 한다.");
             var options=await draft.PreparedOptionsAsync(row);var snapshot=job.Snapshot with{Output=new(draft.OutputDirectory,draft.ConflictPolicy),Options=options};snapshot.Validate();
             if(!await Dialogs.ConfirmAsync("선택 작업 옵션 revision 확인",$"{job.Title}\n분석한 draft의 경로·출력·모델·동의·예산을 이 작업의 새 revision에 적용한다. 공급사 변경은 새 작업으로만 가능하다. 영향이 없는 유효 단계만 재사용한다. 원래 Attempt·요청 비용은 보존한다."))return;
@@ -162,6 +162,7 @@ public sealed partial class ShellViewModel : ObservableObject
         if(SelectedJob is not {} j)return;
         switch(j.Snapshot.Options)
         {
+            case XMediaOptions x:Video.LinksText=j.Snapshot.Source.CanonicalUrl;Video.XImages=x.Images;Video.XVideos=x.Videos;Page="영상";break;
             case SubtitleOptions s:Subtitles.LinksText=j.Snapshot.Source.CanonicalUrl;Subtitles.Provider=s.Provider;Subtitles.TargetLanguage=s.TargetLanguage;Subtitles.SourceLanguage=s.SourceLanguage;Subtitles.TranslationModel=s.TranslationModel;Page="자막";break;
             case VideoOptions v:Video.LinksText=j.Snapshot.Source.CanonicalUrl;Video.Container=v.Container;Video.RequestedHeight=v.Height??0;Video.AllowTranscode=v.AllowTranscode;Page="영상";break;
             case AudioOptions a:Audio.LinksText=j.Snapshot.Source.CanonicalUrl;Audio.Format=a.Format;Audio.Bitrate=a.BitrateKbps;Page="오디오";break;

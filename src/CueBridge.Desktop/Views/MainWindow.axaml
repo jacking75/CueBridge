@@ -1,19 +1,49 @@
-<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:CueBridge.Desktop.ViewModels" xmlns:v="using:CueBridge.Desktop.Views" x:Class="CueBridge.Desktop.Views.MainWindow" x:DataType="vm:ShellViewModel" Title="{Binding Title}" Width="1280" Height="820" MinWidth="1024" MinHeight="700">
- <Window.KeyBindings><KeyBinding Gesture="Meta+N" Command="{Binding NewCurrentCommand}"/><KeyBinding Gesture="Meta+O" Command="{Binding OpenLocalMediaCommand}"/><KeyBinding Gesture="Meta+OemComma" Command="{Binding NavigateCommand}" CommandParameter="설정"/><KeyBinding Gesture="F5" Command="{Binding RefreshCurrentCommand}"/><KeyBinding Gesture="Ctrl+N" Command="{Binding NewCurrentCommand}"/><KeyBinding Gesture="Ctrl+O" Command="{Binding OpenLocalMediaCommand}"/><KeyBinding Gesture="Ctrl+OemComma" Command="{Binding NavigateCommand}" CommandParameter="설정"/></Window.KeyBindings>
- <DockPanel>
-  <Menu DockPanel.Dock="Top"><MenuItem Header="파일"><MenuItem Header="새 자막 작업 (Ctrl+N)" Command="{Binding NavigateCommand}" CommandParameter="자막"/><MenuItem Header="폴더 열기" Command="{Binding OpenFolderCommand}"/></MenuItem><MenuItem Header="작업"><MenuItem Header="큐 시작·재개" Command="{Binding StartCommand}"/><MenuItem Header="안전 지점 일시정지" Command="{Binding PauseCommand}"/><MenuItem Header="선택 취소" Command="{Binding CancelCommand}"/></MenuItem><MenuItem Header="보기"><MenuItem Header="완료 내역" Command="{Binding NavigateCommand}" CommandParameter="이력"/></MenuItem><MenuItem Header="도구"><MenuItem Header="설정" Command="{Binding NavigateCommand}" CommandParameter="설정"/></MenuItem><MenuItem Header="도움말"><MenuItem Header="진단·데이터 위치" Command="{Binding NavigateCommand}" CommandParameter="설정"/></MenuItem></Menu>
-  <Border DockPanel.Dock="Top" BorderBrush="#CBD2DB" BorderThickness="0,1" Padding="12,8"><StackPanel Orientation="Horizontal" Spacing="8"><Button Content="＋ 작업 추가" Command="{Binding NavigateCommand}" CommandParameter="홈"/><Button Content="▶ 큐 시작·재개" Command="{Binding StartCommand}"/><Button Content="Ⅱ 일시정지" Command="{Binding PauseCommand}" ToolTip.Tip="현재 단계가 끝난 안전 지점에서 멈춘다."/><Button Content="■ 선택 취소" Command="{Binding CancelCommand}"/><Button Content="폴더 열기" Command="{Binding OpenFolderCommand}"/><Button Content="설정" Command="{Binding NavigateCommand}" CommandParameter="설정"/></StackPanel></Border>
-  <Border DockPanel.Dock="Bottom" BorderBrush="#CBD2DB" BorderThickness="0,1,0,0" Padding="12,7"><Grid ColumnDefinitions="*,Auto"><TextBlock Text="{Binding StatusText}" TextTrimming="CharacterEllipsis"/><TextBlock Grid.Column="1" Text="{Binding QueueMode}"/></Grid></Border>
-  <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="16,12,16,0"><Button Content="홈" Command="{Binding NavigateCommand}" CommandParameter="홈"/><Button Content="자막 만들기" Command="{Binding NavigateCommand}" CommandParameter="자막"/><Button Content="영상 다운로드" Command="{Binding NavigateCommand}" CommandParameter="영상"/><Button Content="오디오만 저장" Command="{Binding NavigateCommand}" CommandParameter="오디오"/><Button Content="큐" Command="{Binding NavigateCommand}" CommandParameter="큐"/><Button Content="완료 내역" Command="{Binding NavigateCommand}" CommandParameter="이력"/><Button Content="자막 검토" Command="{Binding OpenReviewCommand}"/></StackPanel>
-  <Grid Margin="16,12">
-   <v:HomeView IsVisible="{Binding IsHome}"/>
-   <Grid IsVisible="{Binding IsSubtitles}"><v:SubtitlesView DataContext="{Binding Subtitles}"/></Grid>
-   <Grid IsVisible="{Binding IsVideo}"><v:VideoDownloadView DataContext="{Binding Video}"/></Grid>
-   <Grid IsVisible="{Binding IsAudio}"><v:AudioSaveView DataContext="{Binding Audio}"/></Grid>
-   <v:QueueView IsVisible="{Binding IsQueue}"/>
-   <v:HistoryView IsVisible="{Binding IsHistory}"/>
-   <Grid IsVisible="{Binding IsSettings}"><v:SettingsView DataContext="{Binding Settings}"/></Grid>
-   <Grid IsVisible="{Binding IsReview}"><v:SubtitleReviewView DataContext="{Binding Review}"/></Grid>
+﻿<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:CueBridge.Desktop.ViewModels" xmlns:v="using:CueBridge.Desktop.Views" x:Class="CueBridge.Desktop.Views.MainWindow" x:DataType="vm:ShellViewModel" Title="{Binding Title}" Icon="/Assets/cuebridge.ico" Width="1220" Height="780" MinWidth="1024" MinHeight="700">
+ <Window.KeyBindings>
+  <KeyBinding Gesture="Meta+N" Command="{Binding NewCurrentCommand}"/><KeyBinding Gesture="Meta+O" Command="{Binding OpenLocalMediaCommand}"/><KeyBinding Gesture="Meta+OemComma" Command="{Binding NavigateCommand}" CommandParameter="설정"/><KeyBinding Gesture="F5" Command="{Binding RefreshCurrentCommand}"/><KeyBinding Gesture="Ctrl+N" Command="{Binding NewCurrentCommand}"/><KeyBinding Gesture="Ctrl+O" Command="{Binding OpenLocalMediaCommand}"/><KeyBinding Gesture="Ctrl+OemComma" Command="{Binding NavigateCommand}" CommandParameter="설정"/>
+ </Window.KeyBindings>
+ <Grid ColumnDefinitions="184,*">
+  <Border Background="#152238" Padding="10,18,10,12">
+   <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="9" Margin="9,0,0,23">
+     <Image Source="/Assets/cuebridge.png" Width="32" Height="32"/>
+     <StackPanel><TextBlock Text="CueBridge" Foreground="White" FontSize="18" FontWeight="SemiBold"/><TextBlock Text="MEDIA WORKSPACE" Foreground="#7F95B7" FontSize="9" LetterSpacing="1.1"/></StackPanel>
+    </StackPanel>
+    <StackPanel DockPanel.Dock="Bottom" Spacing="4">
+     <Button Classes="nav" Classes.active="{Binding IsSettings}" Command="{Binding NavigateCommand}" CommandParameter="설정"><StackPanel Orientation="Horizontal" Spacing="11"><Path Width="17" Height="17" Stretch="Uniform" Data="M12,2 L14,5 L18,5 L19,9 L22,12 L19,15 L18,19 L14,19 L12,22 L9,19 L5,19 L4,15 L2,12 L4,9 L5,5 L9,5 Z M16,12 A4,4 0 1 1 8,12 A4,4 0 1 1 16,12" StrokeThickness="1.5"/><TextBlock Text="설정"/></StackPanel></Button>
+     <TextBlock Text="자막 · 영상 · 오디오" Foreground="#7F95B7" FontSize="11" Margin="12,8,0,0"/>
+    </StackPanel>
+    <StackPanel Spacing="4">
+     <TextBlock Text="작업 공간" Foreground="#7F95B7" FontSize="10" Margin="12,0,0,6"/>
+     <Button Classes="nav" Classes.active="{Binding IsHome}" Command="{Binding NavigateCommand}" CommandParameter="홈" AutomationProperties.Name="홈"><StackPanel Orientation="Horizontal" Spacing="11"><Path Width="17" Height="17" Stretch="Uniform" Data="M2,10 L12,2 L22,10 M5,8 L5,22 L10,22 L10,15 L14,15 L14,22 L19,22 L19,8" StrokeThickness="1.8"/><TextBlock Text="홈"/></StackPanel></Button>
+     <Button Classes="nav" Classes.active="{Binding IsSubtitles}" Command="{Binding NavigateCommand}" CommandParameter="자막" AutomationProperties.Name="자막 만들기"><StackPanel Orientation="Horizontal" Spacing="11"><Path Width="17" Height="17" Stretch="Uniform" Data="M3,4 L21,4 L21,20 L3,20 Z M7,10 L11,10 M14,10 L18,10 M7,15 L17,15" StrokeThickness="1.8"/><TextBlock Text="자막 만들기"/></StackPanel></Button>
+     <Button Classes="nav" Classes.active="{Binding IsVideo}" Command="{Binding NavigateCommand}" CommandParameter="영상" AutomationProperties.Name="영상·이미지"><StackPanel Orientation="Horizontal" Spacing="11"><Path Width="17" Height="17" Stretch="Uniform" Data="M3,4 L21,4 L21,20 L3,20 Z M10,8 L16,12 L10,16 Z" StrokeThickness="1.8"/><TextBlock Text="영상·이미지"/></StackPanel></Button>
+     <Button Classes="nav" Classes.active="{Binding IsAudio}" Command="{Binding NavigateCommand}" CommandParameter="오디오" AutomationProperties.Name="오디오 저장"><StackPanel Orientation="Horizontal" Spacing="11"><Path Width="17" Height="17" Stretch="Uniform" Data="M8,17 L8,5 L20,2 L20,14 M8,8 L20,5 M8,17 A3,3 0 1 1 2,17 A3,3 0 1 1 8,17 M20,14 A3,3 0 1 1 14,14 A3,3 0 1 1 20,14" StrokeThickness="1.8"/><TextBlock Text="오디오 저장"/></StackPanel></Button>
+     <Border Height="1" Background="#2A3850" Margin="12,12"/><TextBlock Text="작업 관리" Foreground="#7F95B7" FontSize="10" Margin="12,0,0,6"/>
+     <Button Classes="nav" Classes.active="{Binding IsQueue}" Command="{Binding NavigateCommand}" CommandParameter="큐" AutomationProperties.Name="작업 큐"><StackPanel Orientation="Horizontal" Spacing="11"><Path Width="17" Height="17" Stretch="Uniform" Data="M8,5 L22,5 M8,12 L22,12 M8,19 L22,19 M2,5 L4,5 M2,12 L4,12 M2,19 L4,19" StrokeThickness="1.8"/><TextBlock Text="작업 큐"/></StackPanel></Button>
+     <Button Classes="nav" Classes.active="{Binding IsHistory}" Command="{Binding NavigateCommand}" CommandParameter="이력" AutomationProperties.Name="완료 내역"><StackPanel Orientation="Horizontal" Spacing="11"><Path Width="17" Height="17" Stretch="Uniform" Data="M3,10 A9,9 0 1 1 4,18 M2,3 L2,10 L9,10 M12,6 L12,12 L16,15" StrokeThickness="1.8"/><TextBlock Text="완료 내역"/></StackPanel></Button>
+     <Button Classes="nav" Classes.active="{Binding IsReview}" Command="{Binding OpenReviewCommand}" CommandParameter="검토" AutomationProperties.Name="자막 검토"><StackPanel Orientation="Horizontal" Spacing="11"><Path Width="17" Height="17" Stretch="Uniform" Data="M3,3 L17,3 L17,21 L3,21 Z M7,8 L13,8 M7,12 L11,12 M13,20 L21,12 L23,14 L15,22 Z" StrokeThickness="1.8"/><TextBlock Text="자막 검토"/></StackPanel></Button>
+    </StackPanel>
+   </DockPanel>
+  </Border>
+  <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto">
+   <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Padding="18,10">
+    <Grid ColumnDefinitions="*,Auto">
+     <Menu Background="Transparent" VerticalAlignment="Center"><MenuItem Header="파일"><MenuItem Header="새 작업 (Ctrl+N)" Command="{Binding NewCurrentCommand}"/><MenuItem Header="로컬 미디어 열기 (Ctrl+O)" Command="{Binding OpenLocalMediaCommand}"/><MenuItem Header="출력 폴더 열기" Command="{Binding OpenFolderCommand}"/></MenuItem><MenuItem Header="도구"><MenuItem Header="새로 고침 (F5)" Command="{Binding RefreshCurrentCommand}"/><MenuItem Header="설정·진단" Command="{Binding NavigateCommand}" CommandParameter="설정"/></MenuItem></Menu>
+     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6"><Button Classes="primary" Content="▶  큐 시작·재개" Command="{Binding StartCommand}"/><Button Content="Ⅱ  일시정지" Command="{Binding PauseCommand}" ToolTip.Tip="현재 단계가 끝난 안전 지점에서 멈춥니다."/><Button Content="선택 취소" Command="{Binding CancelCommand}"/></StackPanel>
+    </Grid>
+   </Border>
+   <Grid Grid.Row="1" Margin="18,16">
+    <v:HomeView IsVisible="{Binding IsHome}"/>
+    <Grid IsVisible="{Binding IsSubtitles}"><v:SubtitlesView DataContext="{Binding Subtitles}"/></Grid>
+    <Grid IsVisible="{Binding IsVideo}"><v:VideoDownloadView DataContext="{Binding Video}"/></Grid>
+    <Grid IsVisible="{Binding IsAudio}"><v:AudioSaveView DataContext="{Binding Audio}"/></Grid>
+    <v:QueueView IsVisible="{Binding IsQueue}"/>
+    <v:HistoryView IsVisible="{Binding IsHistory}"/>
+    <Grid IsVisible="{Binding IsSettings}"><v:SettingsView DataContext="{Binding Settings}"/></Grid>
+    <Grid IsVisible="{Binding IsReview}"><v:SubtitleReviewView DataContext="{Binding Review}"/></Grid>
+   </Grid>
+   <Border Grid.Row="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="18,7"><Grid ColumnDefinitions="Auto,*,Auto"><Ellipse Width="6" Height="6" Fill="#36B89A" Margin="0,0,8,0"/><TextBlock Grid.Column="1" Classes="muted" Text="{Binding StatusText}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/><TextBlock Grid.Column="2" Classes="muted" Text="{Binding QueueMode}" Margin="12,0,0,0"/></Grid></Border>
   </Grid>
- </DockPanel>
+ </Grid>
 </Window>

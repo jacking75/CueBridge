@@ -10,10 +10,29 @@ using CueBridge.Infrastructure.Tools;
 using CueBridge.Infrastructure.Media;
 using CueBridge.Infrastructure.YouTube;
 
-if(args.Length<2)throw new ArgumentException("Usage: authorized YouTube URL absolute-profile [--full-media]");
+if(args.Length<2)throw new ArgumentException("Usage: authorized YouTube/X URL absolute-profile [--full-media]");
 var source=VideoUrl.Parse(args[0]);var paths=new AppPaths(args[1]);var runner=new ProcessRunner();var tools=new ToolRegistry(runner);var yt=new YtDlpAdapter(runner,tools);var files=new ArtifactStore(paths);var media=new FfmpegAdapter(runner,tools);
 if(args.Length>5)tools.SetPath("yt-dlp",args[5]);
 using var timeout=new CancellationTokenSource(TimeSpan.FromMinutes(3));var ct=timeout.Token;
+if (source.VideoId.StartsWith("x-",StringComparison.Ordinal))
+{
+    using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect=false });
+    var x = new XMediaAdapter(http);
+    var post = await x.InspectAsync(source,ct);
+    Console.WriteLine($"X metadata: {source.VideoId}, attachments={post.Attachments!.Count}");
+    var saved = new List<object>();
+    if (args.Contains("--full-media"))
+        foreach (var item in post.Attachments)
+        {
+            string path = await x.DownloadAsync(item,Path.Combine(paths.Data,"media"),ct);
+            if (item.Kind != "photo" && !(await media.ProbeAsync(path,ct)).Video) throw new Exception("X video stream missing");
+            saved.Add(new { item.Index,item.Kind,Size=new FileInfo(path).Length,Hash=await files.HashAsync(path,ct) });
+        }
+    Directory.CreateDirectory(paths.Data);
+    await File.WriteAllTextAsync(Path.Combine(paths.Data,"live-smoke.json"),JsonSerializer.Serialize(new { source.VideoId,Attachments=post.Attachments.Count,Outputs=saved },new JsonSerializerOptions { WriteIndented=true }),ct);
+    Console.WriteLine("PASS " + paths.Data);
+    return;
+}
 var meta=await yt.InspectAsync(source,default);Console.WriteLine($"Metadata: {meta.Source.VideoId} {meta.DurationMs/1000}s tracks={meta.Tracks.Count} formats={meta.Formats.Count}");
 var track=meta.Tracks.First(t=>t.Manual&&!t.PlatformTranslated);string raw=await yt.DownloadTrackAsync(source,track,Path.Combine(paths.Data,"input"),default);var document=SubtitleNormalizer.Normalize(SubtitleParser.Parse(SubtitleParser.Decode(await File.ReadAllBytesAsync(raw)),track.Language)).Document;var report=SubtitleValidator.Validate(document,meta.DurationMs);
 Directory.CreateDirectory(Path.Combine(paths.Data,"output"));var outputs=new List<object>();

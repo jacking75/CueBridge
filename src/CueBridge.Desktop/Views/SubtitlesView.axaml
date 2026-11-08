@@ -1,1 +1,134 @@
-<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:CueBridge.Desktop.ViewModels" x:Class="CueBridge.Desktop.Views.SubtitlesView" x:DataType="vm:SubtitlesViewModel"><Grid RowDefinitions="Auto,*,Auto"><TextBlock Classes="heading" Text="자막 만들기"/><Grid Grid.Row="1" ColumnDefinitions="*,10,350" Margin="0,12"><Grid RowDefinitions="Auto,Auto,*,Auto"><TextBox Text="{Binding LinksText}" AcceptsReturn="True" Height="95" Watermark="여기에 입력한다" AutomationProperties.Name="작업 입력 및 실행"/><StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" Margin="0,8"><Button Content="링크·포맷 분석" Command="{Binding AnalyzeCommand}"/><Button Content="분석 취소" Command="{Binding CancelAnalysisCommand}"/></StackPanel><DataGrid IsReadOnly="False" Grid.Row="2" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" AutoGenerateColumns="False"><DataGrid.Columns><DataGridCheckBoxColumn Header="포함" Binding="{Binding Include}" IsReadOnly="False" Width="60"/><DataGridTextColumn IsReadOnly="True" Header="제목" Binding="{Binding Title}" Width="*"/><DataGridTextColumn IsReadOnly="True" Header="조회" Binding="{Binding Status}" Width="90"/><DataGridTextColumn IsReadOnly="True" Header="경로" Binding="{Binding Route}" Width="140"/><DataGridTextColumn IsReadOnly="True" Header="상세" Binding="{Binding Details}" Width="180"/></DataGrid.Columns></DataGrid><Expander Grid.Row="3" Header="선택 영상의 실제 포맷 목록" MaxHeight="180"><ScrollViewer><TextBlock Text="{Binding FormatsSummary}" TextWrapping="Wrap"/></ScrollViewer></Expander></Grid><GridSplitter Grid.Column="1" Width="8"/><Border Grid.Column="2" Classes="panel"><ScrollViewer><StackPanel Spacing="8"><TextBlock Text="선택 행의 기존 자막 트랙" Margin="0,6,0,0"/><ComboBox ItemsSource="{Binding SelectedRow.Tracks}" SelectedItem="{Binding SelectedRow.SelectedTrack}"/><CheckBox IsChecked="{Binding Regenerate}" Content="기존 자막 대신 새 전사"/><TextBlock Text="무자막 원본 언어 (en, ko 등)" Margin="0,6,0,0"/><TextBox Text="{Binding SourceLanguage}"/><TextBlock Text="목표 언어" Margin="0,6,0,0"/><TextBox Text="{Binding TargetLanguage}"/><TextBlock Text="작업 공급사" Margin="0,6,0,0"/><ComboBox ItemsSource="{Binding Providers}" SelectedItem="{Binding Provider}"/><TextBlock Text="번역 모델" Margin="0,6,0,0"/><ComboBox ItemsSource="{Binding Models}" SelectedItem="{Binding TranslationModel}"/><Button Content="모델 목록 조회" Command="{Binding RefreshModelsCommand}"/><TextBlock Text="새 전사 방식" Margin="0,6,0,0"/><ComboBox ItemsSource="{Binding SttModes}" SelectedItem="{Binding SttMode}"/><TextBlock Text="API 전사 모델 (번역과 별도)" Margin="0,6,0,0"/><TextBox Text="{Binding ApiSttModel}"/><CheckBox IsChecked="{Binding ApiTimestampVerified}" Content="계정에서 구간 timestamp를 직접 확인했다"/><CheckBox IsChecked="{Binding Srt}" Content="SRT"/><CheckBox IsChecked="{Binding Vtt}" Content="WebVTT"/><CheckBox IsChecked="{Binding KeepOriginal}" Content="원문 출력 보관"/><CheckBox IsChecked="{Binding Bilingual}" Content="이중 언어 출력 추가"/><CheckBox IsChecked="{Binding KeepMedia}" Content="새 전사 영상 최종 보관"/><CheckBox IsChecked="{Binding TextConsent}" Content="텍스트·문맥·용어집 외부 전송 동의"/><CheckBox IsChecked="{Binding AudioConsent}" Content="OpenAI API 전사 음성 전송 동의"/><TextBlock Text="용어집 (원문 TAB 번역, 한 줄 한 쌍)" Margin="0,6,0,0"/><TextBox Text="{Binding Glossary}" AcceptsReturn="True" MinHeight="80"/><TextBlock Text="로컬 모델·가격·USD 한도는 설정에서 준비한다. 동일 언어는 번역을 생략한다. 실제 동기·의미 확인은 별도다." TextWrapping="Wrap"/><TextBlock Text="출력 폴더" Margin="0,6,0,0"/><TextBox Text="{Binding OutputDirectory}"/><Button Content="폴더 선택" Command="{Binding ChooseOutputCommand}"/><TextBlock Text="동일 이름 충돌 정책" Margin="0,6,0,0"/><ComboBox ItemsSource="{Binding ConflictPolicies}" SelectedItem="{Binding ConflictPolicy}"/></StackPanel></ScrollViewer></Border></Grid><StackPanel Grid.Row="2" Spacing="8"><TextBlock Text="{Binding Message}" TextWrapping="Wrap"/><Button Classes="primary" Content="실행 경로 확인·큐 추가·시작" Command="{Binding EnqueueCommand}" IsEnabled="{Binding !IsBusy}" AutomationProperties.Name="작업 입력 및 실행"/></StackPanel></Grid></UserControl>
+﻿<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:CueBridge.Desktop.ViewModels" x:Class="CueBridge.Desktop.Views.SubtitlesView" x:DataType="vm:SubtitlesViewModel">
+ <Grid RowDefinitions="Auto,*,Auto">
+  <StackPanel Spacing="3" Margin="0,0,0,14">
+   <TextBlock Classes="heading" Text="자막 만들기" />
+   <TextBlock Classes="muted" Text="기존 자막을 번역하거나 음성에서 새 자막을 만듭니다." />
+  </StackPanel>
+  <Grid Grid.Row="1" ColumnDefinitions="*,12,308">
+   <Border Classes="panel">
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,*,Auto">
+     <TextBlock Classes="section" Text="01  미디어 링크" Margin="0,0,0,8" />
+     <TextBox Grid.Row="1" Text="{Binding LinksText}" AcceptsReturn="True" Height="80" Watermark="미디어 링크를 한 줄에 하나씩 입력하세요" AutomationProperties.Name="작업 입력 및 실행" />
+     <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="0,8,0,14">
+      <TextBlock Classes="muted" Text="여러 링크를 한 번에 분석할 수 있습니다." />
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+       <Button Content="분석 취소" Command="{Binding CancelAnalysisCommand}" IsVisible="{Binding IsBusy}" />
+       <Button Classes="primary" Content="링크 분석" Command="{Binding AnalyzeCommand}" />
+      </StackPanel>
+     </Grid>
+     <Grid Grid.Row="3" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+      <TextBlock Classes="section" Text="02  분석 결과" />
+      <ProgressBar Grid.Column="1" IsIndeterminate="True" IsVisible="{Binding IsBusy}" Width="80" Height="3" />
+     </Grid>
+     <Grid Grid.Row="4">
+      <DataGrid IsReadOnly="False" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" AutoGenerateColumns="False" RowHeight="54">
+       <DataGrid.Columns>
+        <DataGridCheckBoxColumn Header="선택" Binding="{Binding Include}" IsReadOnly="False" Width="46" />
+        <DataGridTemplateColumn Header="미디어" Width="*" IsReadOnly="True">
+         <DataGridTemplateColumn.CellTemplate>
+          <DataTemplate x:DataType="vm:LinkRowViewModel">
+           <StackPanel Spacing="3" Margin="8,5" VerticalAlignment="Center" ToolTip.Tip="{Binding Route}">
+            <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+            <TextBlock Classes="muted" Text="{Binding Details}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+           </StackPanel>
+          </DataTemplate>
+         </DataGridTemplateColumn.CellTemplate>
+        </DataGridTemplateColumn>
+        <DataGridTextColumn Header="조회" Binding="{Binding Status}" IsReadOnly="True" Width="88" />
+       </DataGrid.Columns>
+      </DataGrid>
+      <StackPanel IsVisible="{Binding !Rows.Count}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="7" Margin="16,40,16,12">
+       <TextBlock Text="분석 결과가 여기에 표시됩니다" FontWeight="SemiBold" HorizontalAlignment="Center" />
+       <TextBlock Classes="muted" Text="링크 입력 → 링크 분석 → 옵션 확인 → 작업 시작" TextAlignment="Center" />
+      </StackPanel>
+     </Grid>
+     <Expander Grid.Row="5" Header="선택 미디어의 실제 포맷" MaxHeight="160" Margin="0,8,0,0">
+      <ScrollViewer>
+       <TextBlock Classes="muted" Text="{Binding FormatsSummary}" Margin="8" />
+      </ScrollViewer>
+     </Expander>
+    </Grid>
+   </Border>
+   <GridSplitter Grid.Column="1" Width="8" HorizontalAlignment="Center" />
+   <Border Grid.Column="2" Classes="panel">
+    <DockPanel>
+     <TextBlock DockPanel.Dock="Top" Classes="section" Text="자막 옵션" Margin="0,0,0,10" />
+     <TabControl>
+      <TabItem Header="기본">
+       <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="0,0,6,0">
+        <StackPanel Spacing="7" Margin="0,12,3,0">
+         <TextBlock Classes="muted" Text="기존 자막 트랙" />
+         <ComboBox ItemsSource="{Binding SelectedRow.Tracks}" SelectedItem="{Binding SelectedRow.SelectedTrack}" />
+         <CheckBox IsChecked="{Binding Regenerate}" Content="기존 자막 대신 새 전사" />
+         <Grid ColumnDefinitions="*,10,*" Margin="0,6,0,0">
+          <StackPanel Spacing="6">
+           <TextBlock Classes="muted" Text="원본 언어" />
+           <TextBox Text="{Binding SourceLanguage}" Watermark="en" />
+          </StackPanel>
+          <StackPanel Grid.Column="2" Spacing="6">
+           <TextBlock Classes="muted" Text="목표 언어" />
+           <TextBox Text="{Binding TargetLanguage}" Watermark="ko" />
+          </StackPanel>
+         </Grid>
+         <TextBlock Classes="muted" Text="저장 형식" Margin="0,8,0,0" />
+         <StackPanel Orientation="Horizontal" Spacing="20">
+          <CheckBox IsChecked="{Binding Srt}" Content="SRT" />
+          <CheckBox IsChecked="{Binding Vtt}" Content="WebVTT" />
+         </StackPanel>
+         <CheckBox IsChecked="{Binding KeepOriginal}" Content="원문 출력 보관" />
+         <CheckBox IsChecked="{Binding Bilingual}" Content="이중 언어 출력 추가" />
+         <CheckBox IsChecked="{Binding KeepMedia}" Content="새 전사 영상 최종 보관" />
+         <TextBlock Classes="muted" Text="출력 폴더" Margin="0,8,0,0" />
+         <TextBox Text="{Binding OutputDirectory}" />
+         <Button Content="폴더 선택" Command="{Binding ChooseOutputCommand}" />
+         <TextBlock Classes="muted" Text="동일 이름 충돌 정책" Margin="0,6,0,0" />
+         <ComboBox ItemsSource="{Binding ConflictPolicies}" SelectedItem="{Binding ConflictPolicy}" />
+        </StackPanel>
+       </ScrollViewer>
+      </TabItem>
+      <TabItem Header="번역">
+       <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="0,0,6,0">
+        <StackPanel Spacing="7" Margin="0,12,3,0">
+         <TextBlock Classes="muted" Text="작업 공급사" />
+         <ComboBox ItemsSource="{Binding Providers}" SelectedItem="{Binding Provider}"><ComboBox.ItemTemplate><DataTemplate><TextBlock x:CompileBindings="False" Text="{Binding Converter={StaticResource StatusLabel}}"/></DataTemplate></ComboBox.ItemTemplate></ComboBox>
+         <TextBlock Classes="muted" Text="번역 모델" Margin="0,6,0,0" />
+         <ComboBox ItemsSource="{Binding Models}" SelectedItem="{Binding TranslationModel}" />
+         <Button Content="모델 목록 조회" Command="{Binding RefreshModelsCommand}" />
+         <Button Content="로컬 모델 설치·관리" Command="{Binding OpenLocalLlmSettingsCommand}" IsVisible="{Binding IsLocalProvider}"/><TextBlock Classes="muted" Text="로컬 LLM은 API 키·외부 전송 동의 없이 내 PC에서 번역합니다." IsVisible="{Binding IsLocalProvider}"/><CheckBox IsChecked="{Binding TextConsent}" IsVisible="{Binding IsRemoteProvider}">
+          <TextBlock Text="텍스트·문맥·용어집 외부 전송 동의" TextWrapping="Wrap" />
+         </CheckBox>
+         <TextBlock Classes="muted" Text="용어집 (원문 TAB 번역, 한 줄 한 쌍)" Margin="0,6,0,0" />
+         <TextBox Text="{Binding Glossary}" AcceptsReturn="True" MinHeight="100" />
+         <TextBlock Classes="muted" Text="같은 언어로 저장하면 번역을 생략합니다. 외부 API를 선택한 경우에만 키·가격·비용 한도를 설정하세요." />
+        </StackPanel>
+       </ScrollViewer>
+      </TabItem>
+      <TabItem Header="음성 전사">
+       <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="0,0,6,0">
+        <StackPanel Spacing="7" Margin="0,12,3,0">
+         <TextBlock Classes="muted" Text="새 전사 방식" />
+         <ComboBox ItemsSource="{Binding SttModes}" SelectedItem="{Binding SttMode}" />
+         <TextBlock Classes="muted" Text="API 전사 모델 (번역과 별도)" Margin="0,6,0,0" />
+         <TextBox Text="{Binding ApiSttModel}" />
+         <CheckBox IsChecked="{Binding ApiTimestampVerified}">
+          <TextBlock Text="계정에서 구간 timestamp를 직접 확인했다" TextWrapping="Wrap" />
+         </CheckBox>
+         <CheckBox IsChecked="{Binding AudioConsent}">
+          <TextBlock Text="OpenAI API 전사 음성 전송 동의" TextWrapping="Wrap" />
+         </CheckBox>
+         <TextBlock Classes="muted" Text="로컬 엔진과 모델은 설정에서 준비하세요. 실제 자막의 동기와 의미는 검토 화면에서 확인할 수 있습니다." />
+        </StackPanel>
+       </ScrollViewer>
+      </TabItem>
+     </TabControl>
+    </DockPanel>
+   </Border>
+  </Grid>
+  <Border Grid.Row="2" Classes="panel" Padding="12,9" Margin="0,12,0,0">
+   <Grid ColumnDefinitions="*,Auto">
+    <TextBlock Classes="muted" Text="{Binding Message}" Margin="0,0,12,0" />
+    <Button Grid.Column="1" Classes="primary" Content="작업 확인 및 시작 →" Command="{Binding EnqueueCommand}" IsEnabled="{Binding !IsBusy}" AutomationProperties.Name="작업 입력 및 실행" />
+   </Grid>
+  </Border>
+ </Grid>
+</UserControl>
