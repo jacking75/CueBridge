@@ -10,7 +10,6 @@ dotnet publish src/CueBridge.Desktop/CueBridge.Desktop.csproj -c Release -r "$ri
 cp LICENSE THIRD-PARTY-NOTICES.txt "$root/"
 cp -R licenses "$root/"
 cp -R docs "$root/"
-cp -R docs_working "$root/"
 cp -R tools/manifests "$root/manifests"
 if command -v sha256sum >/dev/null; then (cd "$root" && find . -type f ! -name SHA256SUMS.txt -exec sha256sum '{}' \; > SHA256SUMS.txt); else (cd "$root" && find . -type f ! -name SHA256SUMS.txt -exec shasum -a 256 '{}' \; > SHA256SUMS.txt); fi
 tar -czf "$root.tar.gz" -C "$root" .

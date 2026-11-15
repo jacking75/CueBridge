@@ -14,7 +14,6 @@ Copy-Item -LiteralPath (Join-Path $repo 'LICENSE') -Destination $packageRoot
 Copy-Item -LiteralPath (Join-Path $repo 'THIRD-PARTY-NOTICES.txt') -Destination $packageRoot
 Copy-Item -LiteralPath (Join-Path $repo 'licenses') -Destination $packageRoot -Recurse
 Copy-Item -LiteralPath (Join-Path $repo 'docs') -Destination $packageRoot -Recurse
-Copy-Item -LiteralPath (Join-Path $repo 'docs_working') -Destination $packageRoot -Recurse
 Copy-Item -LiteralPath (Join-Path $repo 'tools/manifests') -Destination (Join-Path $packageRoot 'manifests') -Recurse
 $hashLines=@(Get-ChildItem -LiteralPath $packageRoot -Recurse -File | Where-Object Name -ne 'SHA256SUMS.txt' | ForEach-Object {
     $relative=$_.FullName.Substring($packageRoot.Length+1)
