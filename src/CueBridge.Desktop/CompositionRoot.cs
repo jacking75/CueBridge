@@ -36,6 +36,7 @@ public sealed class CompositionRoot : IAsyncDisposable
         sc.AddSingleton<ISubtitleSource>(s=>s.GetRequiredService<YtDlpAdapter>()); sc.AddSingleton<IMediaDownloader>(s=>s.GetRequiredService<YtDlpAdapter>());
         sc.AddSingleton<IMediaProcessor,FfmpegAdapter>(); sc.AddSingleton<ILocalTranscriber,WhisperCppAdapter>(); sc.AddSingleton<ISecretStore,OsSecretStore>();
         sc.AddSingleton(new HttpClient(new HttpClientHandler { AllowAutoRedirect=false }) { Timeout=TimeSpan.FromMinutes(5) });
+        sc.AddSingleton(s=>new YtDlpUpdater(YtDlpUpdater.CreateHttpClient(),s.GetRequiredService<ToolRegistry>(),s.GetRequiredService<ProcessRunner>(),paths,s.GetRequiredService<SettingsStore>()));
         sc.AddSingleton<ToolInstaller>();sc.AddSingleton<LocalModelManager>();
         sc.AddSingleton<OllamaClient>();sc.AddSingleton<ILocalLlmService>(s=>localLlm??s.GetRequiredService<OllamaClient>());
         sc.AddSingleton<IAiGateway,AiGateway>(); sc.AddSingleton<RemoteCallGate>(); sc.AddSingleton<TranslationService>(); sc.AddSingleton<TranscriptionService>();

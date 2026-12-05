@@ -69,7 +69,9 @@
 <ComboBox ItemsSource="{Binding ToolIds}" SelectedItem="{Binding ToolId}" />
 <TextBox Text="{Binding ToolPath}" Watermark="여기에 입력한다" />
 <Button Content="고정 manifest로 도구 설치" Command="{Binding InstallToolCommand}" />
-<Button Content="도구 경로 지정" Command="{Binding SetToolPathCommand}" /></StackPanel></Border>
+<Button Content="도구 경로 지정" Command="{Binding SetToolPathCommand}" />
+<CheckBox Content="yt-dlp가 낡아 실패하면 최신 버전 자동 다운로드 (적용 시 저장)" IsChecked="{Binding AutoUpdateYtDlp}" />
+<Button Content="yt-dlp 지금 최신 버전으로 업데이트" Command="{Binding UpdateYtDlpCommand}" IsEnabled="{Binding !IsUpdatingYtDlp}" /></StackPanel></Border>
 <Border Grid.Column="2" Classes="panel" VerticalAlignment="Top"><StackPanel Spacing="9"><TextBlock Classes="section" Text="진단 및 개인정보" Margin="0,0,0,4"/><Button Content="비밀 없는 진단 미리보기" Command="{Binding PreviewDiagnosticsCommand}" />
 <TextBox Text="{Binding DiagnosticPreview}" AcceptsReturn="True" Height="170" />
 <Button Content="진단 로컬 저장" Command="{Binding ExportDiagnosticsCommand}" />

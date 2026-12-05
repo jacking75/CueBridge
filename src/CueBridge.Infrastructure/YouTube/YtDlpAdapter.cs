@@ -8,14 +8,20 @@ using CueBridge.Infrastructure.Processes;
 using CueBridge.Infrastructure.Tools;
 
 namespace CueBridge.Infrastructure.YouTube;
-public sealed class YtDlpAdapter(ProcessRunner runner, ToolRegistry tools) : IMetadataSource, ISubtitleSource, IMediaDownloader
+public sealed class YtDlpAdapter(ProcessRunner runner, ToolRegistry tools, YtDlpUpdater? updater = null) : IMetadataSource, ISubtitleSource, IMediaDownloader
 {
     private static readonly string[] Common = ["--ignore-config", "--no-playlist", "--no-overwrites", "--retries", "0", "--fragment-retries", "0", "--no-warnings", "--no-progress", "--encoding", "utf-8"];
     private async Task<ProcessResult> RunAsync(IEnumerable<string> args, SourceVideo source, string? workspace, CancellationToken ct)
     {
         _ = VideoUrl.Parse(source.CanonicalUrl);
         string[] runtime=[];try{runtime=["--js-runtimes","node:"+tools.Resolve("node")];}catch(AppException){/* yt-dlp can still use its default Deno resolver; diagnostics reports runtime absence. */}
-        var result = await runner.RunAsync(tools.Resolve("yt-dlp"), [..Common,..runtime, ..args, "--", source.CanonicalUrl], workspace,TimeSpan.FromMinutes(45),ct);
+        string[] arguments = [..Common,..runtime, ..args, "--", source.CanonicalUrl];
+        var result = await runner.RunAsync(tools.Resolve("yt-dlp"), arguments, workspace,TimeSpan.FromMinutes(45),ct);
+        // 구버전 yt-dlp로 추출이 실패한 경우 최신 릴리스가 있으면 자동 설치 후 한 번만 재시도한다.
+        if(result.ExitCode!=0&&updater is not null&&YtDlpUpdater.LooksOutdated(result.Error)&&await updater.TryUpdateAsync(ct))
+        {
+            result = await runner.RunAsync(tools.Resolve("yt-dlp"), arguments, workspace,TimeSpan.FromMinutes(45),ct);
+        }
         if(result.ExitCode!=0&&result.Error.Contains("403",StringComparison.Ordinal))throw new AppException("AccessDenied","영상 접근이 거부되었다. 콘텐츠 권한과 yt-dlp·JS runtime/EJS 버전을 확인해야 한다. 도구 설정에서 검증된 고정 버전을 선택할 수 있다. 제한 우회나 쿠키 추출은 하지 않는다.");
         ProcessRunner.RequireSuccess(result); return result;
     }

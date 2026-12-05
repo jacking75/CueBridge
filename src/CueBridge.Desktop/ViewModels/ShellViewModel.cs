@@ -51,11 +51,11 @@ public sealed partial class ShellViewModel : ObservableObject
     public bool IsHome=>Page=="홈"; public bool IsSubtitles=>Page=="자막"; public bool IsVideo=>Page=="영상"; public bool IsAudio=>Page=="오디오";
     public bool IsQueue=>Page=="큐"; public bool IsHistory=>Page=="이력"; public bool IsSettings=>Page=="설정"; public bool IsReview=>Page=="검토";
     public ShellViewModel(IJobRepository repo,IArtifactStore files,IRequestLedger requests,IOutputCommitter output,JobCoordinator coordinator,DialogService dialogs,
-        AnalyzeLinksHandler analyzer,SettingsStore settings,IAiGateway ai,ISecretStore secrets,ToolRegistry tools,AppPaths paths,MediaPreviewService preview,CleanupService cleanup,TranslationService translation,IMetadataSource metadataSource,IMediaDownloader downloader,IMediaProcessor mediaProcessor,SemaphoreSlim executionGate,LocalModelManager models,ILocalLlmService localLlm)
+        AnalyzeLinksHandler analyzer,SettingsStore settings,IAiGateway ai,ISecretStore secrets,ToolRegistry tools,AppPaths paths,MediaPreviewService preview,CleanupService cleanup,TranslationService translation,IMetadataSource metadataSource,IMediaDownloader downloader,IMediaProcessor mediaProcessor,SemaphoreSlim executionGate,LocalModelManager models,ILocalLlmService localLlm,YtDlpUpdater ytDlpUpdater)
     {
         repository=repo;artifacts=files;ledger=requests;committer=(OutputCommitter)output;Coordinator=coordinator;Dialogs=dialogs;
         Subtitles=new(this,analyzer,repo,settings,files,ai);Video=new(this,analyzer,repo,settings,files);Audio=new(this,analyzer,repo,settings,files);
-        Settings=new(this,settings,secrets,ai,tools,paths,files,models,localLlm);Review=new(this,files,preview,cleanup,translation,output);
+        Settings=new(this,settings,secrets,ai,tools,paths,files,models,localLlm,ytDlpUpdater);Review=new(this,files,preview,cleanup,translation,output);
         Review.MetadataSource=metadataSource;Review.Downloader=downloader;Review.MediaProcessor=mediaProcessor;Review.ExecutionGate=executionGate;
         coordinator.Changed+=()=>Dispatcher.UIThread.Post(async ()=>await RefreshAsync());
         coordinator.Notice+=message=>Dispatcher.UIThread.Post(()=>StatusText=message);

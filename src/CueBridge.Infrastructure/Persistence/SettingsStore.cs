@@ -5,7 +5,7 @@ using CueBridge.Domain.Jobs;
 namespace CueBridge.Infrastructure.Persistence;
 public sealed record AppSettings(string OutputDirectory, Provider Provider = Provider.Local, string? TranslationModel = LocalAiDefaults.Model,
     string LocalEngine = "", string LocalModel = "", string LocalModelHash = "", decimal BudgetUsd = 1,
-    PriceSnapshot? Price = null, Dictionary<string,string>? ToolPaths = null, bool DarkTheme = false);
+    PriceSnapshot? Price = null, Dictionary<string,string>? ToolPaths = null, bool DarkTheme = false, bool AutoUpdateYtDlp = true);
 public sealed class SettingsStore(AppPaths paths)
 {
     public AppSettings Read()

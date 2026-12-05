@@ -18,6 +18,7 @@ namespace CueBridge.Cli;
 public sealed class CliRuntime : IDisposable
 {
     private readonly HttpClient http;
+    private readonly HttpClient updateHttp = YtDlpUpdater.CreateHttpClient();
     public AppPaths Paths { get; }
     public SqliteJobRepository Jobs { get; }
     public SqliteRequestLedger Ledger { get; }
@@ -35,7 +36,7 @@ public sealed class CliRuntime : IDisposable
         var runner = new ProcessRunner(); Tools = new(runner);
         foreach (var (id,path) in new SettingsStore(Paths).Read().ToolPaths ?? []) if(File.Exists(path)) Tools.SetPath(id,path);
         http = client ?? new HttpClient(new HttpClientHandler { AllowAutoRedirect=false }) { Timeout=TimeSpan.FromMinutes(5) };
-        var youtube = new YtDlpAdapter(runner,Tools); var x = new XMediaAdapter(http);
+        var youtube = new YtDlpAdapter(runner,Tools,new YtDlpUpdater(updateHttp,Tools,runner,Paths,new SettingsStore(Paths))); var x = new XMediaAdapter(http);
         Metadata = new PlatformMetadataSource(youtube,x);
         var processor = new FfmpegAdapter(runner,Tools);
         var secrets = new AgentSecretStore(new OsSecretStore(runner)); var ai = new AiGateway(http,secrets);
@@ -45,5 +46,5 @@ public sealed class CliRuntime : IDisposable
             new TranscriptionService(processor,new WhisperCppAdapter(runner,Artifacts),ai,Artifacts,gate),
             new ExecutionPreflight(Tools,ai,secrets,Artifacts),x);
     }
-    public void Dispose() => http.Dispose();
+    public void Dispose() { http.Dispose(); updateHttp.Dispose(); }
 }

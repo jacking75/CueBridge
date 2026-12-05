@@ -32,6 +32,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string priceSource="https://developers.openai.com/api/docs/pricing";
     [ObservableProperty] private bool priceConfirmed;
     [ObservableProperty] private bool darkTheme;
+    [ObservableProperty] private bool autoUpdateYtDlp=true;
+    [ObservableProperty] private bool isUpdatingYtDlp;
     [ObservableProperty] private string toolId="yt-dlp";
     [ObservableProperty] private string toolPath="";
     [ObservableProperty] private string modelManifestPath="";
@@ -57,12 +59,19 @@ public sealed partial class SettingsViewModel : ObservableObject
     public ObservableCollection<string> Models{get;}=[];
     public ObservableCollection<ToolStatus> ToolStatuses{get;}=[];
     private readonly Dictionary<string,string> toolPaths=[];
+    private readonly HashSet<string> changedToolPaths=[];
+    private readonly YtDlpUpdater ytDlpUpdater;
     private readonly LocalModelManager modelManager;
     private readonly ILocalLlmService localLlm;
-    public SettingsViewModel(ShellViewModel owner,SettingsStore settings,ISecretStore secretStore,IAiGateway gateway,ToolRegistry registry,AppPaths appPaths,IArtifactStore files,LocalModelManager models,ILocalLlmService localLlmService)
-    {shell=owner;store=settings;secrets=secretStore;ai=gateway;tools=registry;paths=appPaths;artifacts=files;modelManager=models;localLlm=localLlmService;Load();Message="키 저장·삭제·모델 설치·캐시 정리는 즉시 반영한다. 일반 설정은 적용해야 저장한다.";}
+    public SettingsViewModel(ShellViewModel owner,SettingsStore settings,ISecretStore secretStore,IAiGateway gateway,ToolRegistry registry,AppPaths appPaths,IArtifactStore files,LocalModelManager models,ILocalLlmService localLlmService,YtDlpUpdater updater)
+    {shell=owner;store=settings;secrets=secretStore;ai=gateway;tools=registry;paths=appPaths;artifacts=files;modelManager=models;localLlm=localLlmService;ytDlpUpdater=updater;ytDlpUpdater.Updated+=OnYtDlpUpdated;Load();Message="키 저장·삭제·모델 설치·캐시 정리는 즉시 반영한다. 일반 설정은 적용해야 저장한다.";}
     private void Load()
-    {var s=store.Read();OutputDirectory=s.OutputDirectory;LocalEngine=s.LocalEngine;LocalModel=s.LocalModel;Provider=s.Provider;Models.Clear();if(s.Provider==Provider.Local)Models.Add(LocalAiDefaults.Model);else if(s.TranslationModel is {} model)Models.Add(model);DefaultModel=s.Provider==Provider.Local?LocalAiDefaults.Model:s.TranslationModel;BudgetUsd=s.BudgetUsd;DarkTheme=s.DarkTheme;InputPrice=s.Price?.InputPerMillion??0;OutputPrice=s.Price?.OutputPerMillion??0;AudioPrice=s.Price?.AudioPerMinute??0;TranscriptionPriceModel=s.Price?.TranscriptionModelId??"whisper-1";PriceSource=s.Price?.SourceUrl??PriceSource;PriceConfirmed=false;toolPaths.Clear();foreach(var p in s.ToolPaths??[])toolPaths[p.Key]=p.Value;}
+    {var s=store.Read();OutputDirectory=s.OutputDirectory;LocalEngine=s.LocalEngine;LocalModel=s.LocalModel;Provider=s.Provider;Models.Clear();if(s.Provider==Provider.Local)Models.Add(LocalAiDefaults.Model);else if(s.TranslationModel is {} model)Models.Add(model);DefaultModel=s.Provider==Provider.Local?LocalAiDefaults.Model:s.TranslationModel;BudgetUsd=s.BudgetUsd;DarkTheme=s.DarkTheme;AutoUpdateYtDlp=s.AutoUpdateYtDlp;InputPrice=s.Price?.InputPerMillion??0;OutputPrice=s.Price?.OutputPerMillion??0;AudioPrice=s.Price?.AudioPerMinute??0;TranscriptionPriceModel=s.Price?.TranscriptionModelId??"whisper-1";PriceSource=s.Price?.SourceUrl??PriceSource;PriceConfirmed=false;toolPaths.Clear();changedToolPaths.Clear();foreach(var p in s.ToolPaths??[])toolPaths[p.Key]=p.Value;}
+    private void OnYtDlpUpdated(string version,string path)
+    {
+        void Apply(){if(!changedToolPaths.Contains("yt-dlp"))toolPaths["yt-dlp"]=path;Message=$"yt-dlp를 최신 버전 {version}으로 자동 업데이트했다.";}
+        if(Avalonia.Threading.Dispatcher.UIThread.CheckAccess())Apply();else Avalonia.Threading.Dispatcher.UIThread.Post(Apply);
+    }
     partial void OnProviderChanged(Provider value)
     {
         Models.Clear();if(value==Provider.Local)Models.Add(LocalAiDefaults.Model);
@@ -135,7 +144,8 @@ public sealed partial class SettingsViewModel : ObservableObject
             string hash=File.Exists(LocalModel)?await artifacts.HashAsync(LocalModel,CancellationToken.None):"";
             var old=store.Read();var price=PriceConfirmed?new PriceSnapshot(InputPrice,OutputPrice,AudioPrice,PriceSource,DateTimeOffset.UtcNow,Provider,DefaultModel??"",TranscriptionPriceModel):old.Price;
             if(PriceConfirmed && price?.Valid!=true)throw Errors.Selection("가격 출처 HTTPS 링크와 올바른 단가가 필요하다.");
-            await store.WriteAsync(new(OutputDirectory,Provider,DefaultModel,LocalEngine,LocalModel,hash,BudgetUsd,price,new(toolPaths),DarkTheme),CancellationToken.None);
+            var mergedTools=new Dictionary<string,string>(old.ToolPaths??[]);foreach(string id in changedToolPaths)mergedTools[id]=toolPaths[id];
+            await store.WriteAsync(new(OutputDirectory,Provider,DefaultModel,LocalEngine,LocalModel,hash,BudgetUsd,price,mergedTools,DarkTheme,AutoUpdateYtDlp),CancellationToken.None);changedToolPaths.Clear();
             shell.Subtitles.ApplyTranslationDefaults(Provider,DefaultModel);
             if(Avalonia.Application.Current is {} app)app.RequestedThemeVariant=DarkTheme?Avalonia.Styling.ThemeVariant.Dark:Avalonia.Styling.ThemeVariant.Light;
             Message="새 작업의 기본값을 저장했다. 기존 큐 스냅샷은 유지한다.";
@@ -144,8 +154,15 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand] private void Discard(){Load();Message="일반 설정 draft를 취소했다. 이미 수행한 키·설치·삭제는 유지한다.";}
     [RelayCommand] private void Reset(){var s=SettingsStore.Default();OutputDirectory=s.OutputDirectory;BudgetUsd=1;Provider=s.Provider;Models.Clear();Models.Add(LocalAiDefaults.Model);DefaultModel=s.TranslationModel;PriceConfirmed=false;Message="로컬 LLM 기본값으로 초기화했다. 적용해야 저장한다.";}
     [RelayCommand] private async Task CheckToolsAsync()
-    {ToolStatuses.Clear();foreach(string id in ToolIds)ToolStatuses.Add(await tools.InspectAsync(id,CancellationToken.None));Message="도구 경로·버전·SHA-256을 확인했다. PATH 도구는 외부 관리이며 자동 갱신하지 않는다.";}
-    [RelayCommand] private void SetToolPath(){try{tools.SetPath(ToolId,ToolPath);toolPaths[ToolId]=ToolPath;Message="실행 경로를 반영했다. 적용하면 다음 실행에도 유지한다.";}catch(Exception ex){Message=Errors.Safe(ex);}}
+    {ToolStatuses.Clear();foreach(string id in ToolIds)ToolStatuses.Add(await tools.InspectAsync(id,CancellationToken.None));Message="도구 경로·버전·SHA-256을 확인했다. PATH 도구 파일은 변경하지 않는다. yt-dlp는 자동 업데이트가 켜져 있으면 낡아서 실패할 때 앱 도구 폴더에 최신 버전을 받아 전환한다.";}
+    [RelayCommand] private async Task UpdateYtDlpAsync()
+    {
+        if(IsUpdatingYtDlp)return;IsUpdatingYtDlp=true;Message="yt-dlp 최신 버전을 확인하고 있다…";
+        try{string? path=await ytDlpUpdater.UpdateIfNewerAsync(CancellationToken.None);if(path is null)Message="yt-dlp가 이미 최신 버전이다.";}
+        catch(Exception ex){Message=Errors.Safe(ex);}
+        finally{IsUpdatingYtDlp=false;}
+    }
+    [RelayCommand] private void SetToolPath(){try{tools.SetPath(ToolId,ToolPath);toolPaths[ToolId]=ToolPath;changedToolPaths.Add(ToolId);Message="실행 경로를 반영했다. 적용하면 다음 실행에도 유지한다.";}catch(Exception ex){Message=Errors.Safe(ex);}}
     [RelayCommand]private async Task InstallToolAsync()
     {
         try
@@ -159,7 +176,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             string downloaded=await installer.DownloadVerifiedAsync(manifest,root,manifest.Id=="yt-dlp"?"yt-dlp.exe":"whisper.zip",CancellationToken.None);
             string executable=downloaded;
             if(manifest.Id=="whisper.cpp"){ToolInstaller.ExtractZip(downloaded,Path.Combine(root,"unpacked"));executable=Directory.GetFiles(Path.Combine(root,"unpacked"),"whisper-cli.exe",SearchOption.AllDirectories).Single();}
-            string id=manifest.Id=="whisper.cpp"?"whisper-cli":manifest.Id;tools.SetPath(id,executable);toolPaths[id]=executable;
+            string id=manifest.Id=="whisper.cpp"?"whisper-cli":manifest.Id;tools.SetPath(id,executable);toolPaths[id]=executable;changedToolPaths.Add(id);
             if(id=="whisper-cli")LocalEngine=executable;Message="고정 도구를 해시 검증해 설치했다. 적용하면 경로가 유지된다. 진단 버튼으로 버전을 확인할 수 있다.";
         }catch(Exception ex){Message=Errors.Safe(ex);}
     }
