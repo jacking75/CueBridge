@@ -22,7 +22,7 @@ YouTube 영상·오디오와 공개 X(트위터) 게시물에 첨부된 이미�
 
 ## 시작하기
 
-현재 확인한 실행 환경은 **Windows x64**입니다. 소스에서 실행하려면 .NET 11 이상을 빌드할 수 있는 SDK가 필요합니다.
+현재 확인한 실행 환경은 **Windows x64**이며, CLI는 **macOS(Apple Silicon)** 에서도 확인했습니다. 데스크톱 앱의 Mac 화면 동작은 아직 확인하지 않았습니다. 소스에서 실행하려면 .NET 11 이상을 빌드할 수 있는 SDK가 필요합니다.
 
 ```powershell
 dotnet run --project src/CueBridge.Desktop
@@ -37,6 +37,15 @@ dotnet run --project src/CueBridge.Desktop
 | 로컬 자막 번역 | Ollama + Qwen3:1.7b |
 | 로컬 음성 전사 | whisper.cpp + 음성 인식 모델 |
 | 내장 미디어 미리보기 | Windows는 앱에 포함, Linux/macOS는 VLC/libvlc |
+
+Mac에서는 Homebrew로 설치하면 앱과 CLI가 도구를 자동으로 찾습니다.
+
+```bash
+brew install yt-dlp ffmpeg
+dotnet run --project src/CueBridge.Cli -- doctor
+```
+
+자세한 내용은 [Mac 설치 안내](docs/사용자-매뉴얼-3.md#macos에서-설치와-실행)와 [Mac CLI 사용법](docs/코딩-에이전트-매뉴얼.md#macos-apple-silicon)을 참고하세요.
 
 yt-dlp는 YouTube 변경으로 구버전이 추출에 실패하면 앱이 GitHub 공식 릴리스에서 최신 버전을 받아 SHA-256 검증 후 자동으로 교체하고 작업을 한 번 다시 시도합니다. **설정 → 도구·진단·개인정보**에서 자동 업데이트를 끄거나 즉시 업데이트할 수 있습니다.
 
