@@ -11,6 +11,7 @@ using CueBridge.Infrastructure.Processes;
 using CueBridge.Infrastructure.YouTube;
 using CueBridge.Infrastructure.Ai;
 using CueBridge.Infrastructure.Security;
+using CueBridge.Infrastructure.Tools;
 namespace CueBridge.Infrastructure.Tests;
 public sealed class StorageTests : IDisposable
 {
@@ -55,6 +56,34 @@ public sealed class StorageTests : IDisposable
         if(!OperatingSystem.IsWindows())return;
         var runner=new ProcessRunner();var r=await runner.RunAsync("powershell",["-NoProfile","-Command","1..500 | ForEach-Object { [Console]::Out.WriteLine('out'); [Console]::Error.WriteLine('err') }"],null,TimeSpan.FromSeconds(30),default);Assert.Equal(0,r.ExitCode);Assert.Contains("out",r.Output);Assert.Contains("err",r.Error);
         using var cts=new CancellationTokenSource(400);await Assert.ThrowsAnyAsync<OperationCanceledException>(()=>runner.RunAsync("powershell",["-NoProfile","-Command","Start-Sleep -Seconds 30"],null,TimeSpan.FromSeconds(40),cts.Token));
+    }
+    [Fact]public async Task UnixProcessDrainsBothStreamsAndReportsInterruptAsCancellation()
+    {
+        if(OperatingSystem.IsWindows())return;
+        var runner=new ProcessRunner();var r=await runner.RunAsync("/bin/sh",["-c","i=0; while [ $i -lt 5000 ]; do echo out$i; echo err$i >&2; i=$((i+1)); done"],null,TimeSpan.FromSeconds(30),default);Assert.Equal(0,r.ExitCode);Assert.Contains("out4999",r.Output);Assert.Contains("err4999",r.Error);
+        Assert.Equal(3,(await runner.RunAsync("/bin/sh",["-c","exit 3"],null,TimeSpan.FromSeconds(30),default)).ExitCode);
+        using var running=new CancellationTokenSource(400);await Assert.ThrowsAnyAsync<OperationCanceledException>(()=>runner.RunAsync("/bin/sh",["-c","sleep 30"],null,TimeSpan.FromSeconds(40),running.Token));
+        // 자식이 신호로 먼저 끝나고 취소 토큰이 조금 늦게 도착하는 Ctrl+C 순서를 재현한다.
+        using var late=new CancellationTokenSource();string marker=Path.Combine(root,"interrupted");
+        var interrupted=runner.RunAsync("/bin/sh",["-c","touch \"$0\"; exit 130",marker],null,TimeSpan.FromSeconds(30),late.Token);
+        while(!File.Exists(marker))await Task.Delay(5);
+        late.CancelAfter(30);await Assert.ThrowsAnyAsync<OperationCanceledException>(()=>interrupted);
+    }
+    [Fact]public void OnlyMacSystemAliasesMayAppearAsLinksInPaths()
+    {
+        if(OperatingSystem.IsWindows())return;
+        string real=Path.Combine(root,"real"),link=Path.Combine(root,"link");Directory.CreateDirectory(real);Directory.CreateSymbolicLink(link,real);
+        Assert.Throws<AppException>(()=>SafePath.Under(link,"file.txt"));Assert.Throws<AppException>(()=>SafePath.Under(root,"link/file.txt"));
+        if(!OperatingSystem.IsMacOS())return;
+        Assert.Equal("/tmp/cuebridge/file.txt",SafePath.Under("/tmp/cuebridge","file.txt"));Assert.Equal("/var/tmp/file.txt",SafePath.Under("/var/tmp","file.txt"));
+    }
+    [Fact]public void ToolSearchSkipsNonExecutableFilesAndCoversHomebrew()
+    {
+        if(OperatingSystem.IsWindows())return;
+        string tool=Path.Combine(root,"tool");File.WriteAllText(tool,"#!/bin/sh\n");File.SetUnixFileMode(tool,UnixFileMode.UserRead|UnixFileMode.UserWrite);
+        Assert.False(ToolRegistry.IsExecutable(tool));File.SetUnixFileMode(tool,UnixFileMode.UserRead|UnixFileMode.UserExecute);Assert.True(ToolRegistry.IsExecutable(tool));
+        var folders=ToolRegistry.SearchFolders("/usr/bin:/bin").ToArray();Assert.Equal(["/usr/bin","/bin"],folders[..2]);
+        Assert.Equal(OperatingSystem.IsMacOS(),folders.Contains("/opt/homebrew/bin"));
     }
     [Fact]public async Task SecretStoreCanaryNeverEntersSettingsOrDatabase()
     {var secret=new OsSecretStore(new ProcessRunner()){SessionOnly=true};string canary="secret-canary-"+Guid.NewGuid();await secret.WriteAsync(Provider.OpenAI,canary,default);Assert.Equal(canary,await secret.ReadAsync(Provider.OpenAI,default));await new SettingsStore(paths).WriteAsync(SettingsStore.Default(),default);Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();Assert.DoesNotContain(canary,Encoding.UTF8.GetString(await File.ReadAllBytesAsync(factory.DatabasePath)));Assert.DoesNotContain(canary,await File.ReadAllTextAsync(Path.Combine(paths.Config,"settings.json")));await secret.DeleteAsync(Provider.OpenAI,default);Assert.Null(await secret.ReadAsync(Provider.OpenAI,default));}

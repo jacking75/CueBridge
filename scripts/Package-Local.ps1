@@ -12,6 +12,7 @@ dotnet publish src/CueBridge.Cli/CueBridge.Cli.csproj -c Release -r $Rid --self-
 if ($LASTEXITCODE -ne 0) { throw 'CLI publish failed' }
 Copy-Item -LiteralPath (Join-Path $repo 'LICENSE') -Destination $packageRoot
 Copy-Item -LiteralPath (Join-Path $repo 'THIRD-PARTY-NOTICES.txt') -Destination $packageRoot
+Copy-Item -LiteralPath (Join-Path $repo 'build-run.md') -Destination $packageRoot
 Copy-Item -LiteralPath (Join-Path $repo 'licenses') -Destination $packageRoot -Recurse
 Copy-Item -LiteralPath (Join-Path $repo 'docs') -Destination $packageRoot -Recurse
 Copy-Item -LiteralPath (Join-Path $repo 'tools/manifests') -Destination (Join-Path $packageRoot 'manifests') -Recurse

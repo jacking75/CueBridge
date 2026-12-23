@@ -13,10 +13,13 @@ public static class SafePath
         var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
         if (!full.StartsWith(Path.TrimEndingDirectorySeparator(fullRoot) + Path.DirectorySeparatorChar,comparison)) throw Errors.Selection("출력 폴더 밖 경로는 허용하지 않는다.");
         for (DirectoryInfo? d = new(Path.GetDirectoryName(full)!); d is not null; d = d.Parent)
-            if (d.Exists && (d.Attributes & FileAttributes.ReparsePoint) != 0) throw Errors.Selection("연결·심볼릭 링크를 포함한 경로는 사용할 수 없다.");
+            if (d.Exists && (d.Attributes & FileAttributes.ReparsePoint) != 0 && !IsMacSystemAlias(d)) throw Errors.Selection("연결·심볼릭 링크를 포함한 경로는 사용할 수 없다.");
         if (File.Exists(full) && (File.GetAttributes(full) & FileAttributes.ReparsePoint) != 0) throw Errors.Selection("연결 파일은 사용할 수 없다.");
         return full;
     }
+    // macOS의 /tmp·/var는 읽기 전용 시스템 볼륨에 있는 /private 하위 폴더의 별칭이다. 기본 임시 폴더도 /var 아래이므로 이 둘만 허용한다.
+    private static bool IsMacSystemAlias(DirectoryInfo d) =>
+        OperatingSystem.IsMacOS() && d.FullName is "/tmp" or "/var" && d.LinkTarget?.TrimStart('/') == "private" + d.FullName;
     public static string FileName(string text)
     {
         var invalid = Path.GetInvalidFileNameChars().Concat("<>:\"/\\|?*").ToHashSet();

@@ -9,13 +9,21 @@ public sealed class ToolRegistry(ProcessRunner runner)
     public string Resolve(string id)
     {
         if (overrides.TryGetValue(id,out string? configured)) return configured;
-        foreach (string folder in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(System.IO.Path.PathSeparator))
+        foreach (string folder in SearchFolders(Environment.GetEnvironmentVariable("PATH")))
         {
             string candidate = System.IO.Path.Combine(folder.Trim('"'),id + (OperatingSystem.IsWindows() ? ".exe" : ""));
-            if (File.Exists(candidate)) return System.IO.Path.GetFullPath(candidate);
+            if (IsExecutable(candidate)) return System.IO.Path.GetFullPath(candidate);
         }
         throw new CueBridge.Domain.Common.AppException("ToolMissing",$"{id} 도구가 없다. 설정에서 절대 경로를 지정해야 한다.");
     }
+    /// <summary>Finder·launchd로 실행하면 PATH에 Homebrew 경로가 없으므로 macOS에서는 표준 설치 위치를 마지막에 찾는다.</summary>
+    public static IEnumerable<string> SearchFolders(string? path)
+    {
+        var folders = (path ?? "").Split(System.IO.Path.PathSeparator);
+        return OperatingSystem.IsMacOS() ? folders.Concat(["/opt/homebrew/bin","/usr/local/bin"]) : folders;
+    }
+    public static bool IsExecutable(string path) => File.Exists(path) &&
+        (OperatingSystem.IsWindows() || (File.GetUnixFileMode(path) & (UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute)) != 0);
     public async Task<ToolStatus> InspectAsync(string id, CancellationToken ct)
     {
         try

@@ -29,6 +29,8 @@ public sealed class ProcessRunner
             await Task.WhenAll(output,error);
             ct.ThrowIfCancellationRequested(); throw new AppException("ToolTimeout","도구 실행 제한 시간을 초과했다.");
         }
+        // Unix 터미널의 Ctrl+C는 자식에게도 전달되어 취소 토큰보다 자식 종료가 먼저 보일 수 있다. 도구 실패로 오인하지 않도록 잠시 확인한다.
+        if (process.ExitCode != 0 && !OperatingSystem.IsWindows()) await Task.Delay(250,ct);
         return new(process.ExitCode,await output,await error);
     }
     public static void RequireSuccess(ProcessResult result)

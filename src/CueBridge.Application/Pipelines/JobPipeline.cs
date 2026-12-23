@@ -17,7 +17,7 @@ public sealed class JobPipeline(IMetadataSource metadata, ISubtitleSource subtit
         if(preflight is not null)await preflight.CheckAsync(job,ct);
         var meta = await metadata.InspectAsync(snapshot.Source,ct);
         Directory.CreateDirectory(snapshot.Output.Directory);
-        var drive = new DriveInfo(Path.GetPathRoot(snapshot.Output.Directory)!);
+        var drive = new DriveInfo(OperatingSystem.IsWindows() ? Path.GetPathRoot(snapshot.Output.Directory)! : snapshot.Output.Directory);
         long estimated = Math.Max(128*1024*1024,meta.Formats.Where(f => f.Bytes.HasValue).Select(f => f.Bytes!.Value).DefaultIfEmpty(0).Max() * 2);
         if (drive.IsReady && drive.AvailableFreeSpace < estimated) throw new AppException("DiskFull","출력 드라이브의 여유 공간이 부족하다.");
         var outputs = new List<string>(); bool warnings = false;
