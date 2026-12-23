@@ -6,6 +6,27 @@ using CueBridge.Domain.Subtitles;
 namespace CueBridge.Domain.Tests;
 public class ContractTests
 {
+    [Theory][InlineData("",null)][InlineData("90",90)][InlineData(" 1:30 ",90)][InlineData("75:00",4500)][InlineData("1:02:03",3723)]
+    public void SectionTimeParses(string text,int? seconds)=>Assert.Equal(seconds,VideoOptions.ParseTime(text));
+    [Theory][InlineData("1:75")][InlineData("-5")][InlineData("1.5")][InlineData("1::2")][InlineData("1:2:3:4")][InlineData("99999999:00:00")]
+    public void SectionTimeRejectsOtherFormats(string text)=>Assert.Throws<AppException>(()=>VideoOptions.ParseTime(text));
+    [Fact] public void JobsWithoutSectionKeepTheirStoredForm()
+    {
+        // 직렬화 결과가 바뀌면 기존 작업의 Hash가 달라져 체크포인트 재사용과 CLI 멱등성이 깨진다.
+        string json=System.Text.Json.JsonSerializer.Serialize(new VideoOptions());
+        Assert.DoesNotContain("Seconds",json);Assert.DoesNotContain("Section",json);
+    }
+    [Fact] public void SectionSelectsOnlyHlsStreamsAndOtherJobsKeepDash()
+    {
+        var meta=new MediaMetadata(VideoUrl.Parse("https://youtu.be/abcdefghijk"),"test",600000,[],
+        [new("140","m4a","none","mp4a.40.2",0,100),new("233","mp4","none","mp4a",0,null,true),new("234","mp4","none","mp4a",0,null,true),new("136","mp4","avc1","none",720,100),new("311","mp4","avc1",null,720,null,true)]);
+        var section=MediaSelectionResolver.Video(meta,new VideoOptions(720,StartSeconds:60));
+        Assert.Equal(("311","234"),(section.Video.Id,section.Audio!.Id));
+        var whole=MediaSelectionResolver.Video(meta,new VideoOptions(720));
+        Assert.Equal(("136","140"),(whole.Video.Id,whole.Audio!.Id));
+        Assert.Throws<AppException>(()=>MediaSelectionResolver.Video(meta,new VideoOptions(StartSeconds:600)));
+        Assert.Equal(540000,new VideoOptions(StartSeconds:60,EndSeconds:9999).ExpectedLengthMs(meta.DurationMs));
+    }
     [Fact] public void AutomationCannotUseContainerAsOutputPath()
     {
         var source=VideoUrl.Parse("https://youtu.be/abcdefghijk");

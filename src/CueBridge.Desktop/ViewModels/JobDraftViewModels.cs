@@ -80,7 +80,7 @@ public abstract partial class JobDraftViewModel : ObservableObject
                 Message=snapshot.Options switch
                 {
                     XMediaOptions x=>$"X 이미지 {x.Images} · 동영상 {x.Videos} · 게시물 첨부 전체",
-                    VideoOptions v=>$"실제 선택 영상 {v.VideoFormat} + 음성 {v.AudioFormat??"영상에 포함"} · {v.Container} · 재인코딩 허용 {v.AllowTranscode}",
+                    VideoOptions v=>$"실제 선택 영상 {v.VideoFormat} + 음성 {v.AudioFormat??"영상에 포함"} · {v.Container} · 재인코딩 허용 {v.AllowTranscode} · {v.SectionText}",
                     AudioOptions a=>$"실제 오디오 전용 선택 {a.AudioFormat} · 출력 {a.Format} · 재인코딩 {a.AllowTranscode}",
                     SubtitleOptions s=>$"{s.Route} · 원본 {s.SourceLanguage} → {s.TargetLanguage} · {s.Stt?.Mode}",_=>""
                 };
@@ -89,7 +89,7 @@ public abstract partial class JobDraftViewModel : ObservableObject
             summary+="\n\n실제 선택:\n"+string.Join("\n",prepared.Select(p=>p.Snapshot.Options switch
             {
                 XMediaOptions x=>$"X 이미지 {x.Images}, 동영상 {x.Videos} · 원본 크기 이미지/최고 비트레이트 MP4 · 첨부 전체 저장",
-                VideoOptions v=>$"영상 {v.VideoFormat}, 음성 {v.AudioFormat??"영상에 포함"}, {v.Container}, 재인코딩 허용 {v.AllowTranscode}",
+                VideoOptions v=>$"영상 {v.VideoFormat}, 음성 {v.AudioFormat??"영상에 포함"}, {v.Container}, 재인코딩 허용 {v.AllowTranscode}, {v.SectionText}",
                 AudioOptions a=>$"오디오 스트림 {a.AudioFormat}, 출력 {a.Format}, 변환 {a.AllowTranscode}",
                 SubtitleOptions s=>$"자막 {s.TrackId??"영상에서 새 전사"}, {s.SourceLanguage} → {s.TargetLanguage}, 원문 보관 {s.KeepOriginal}, 이중 언어 {s.Bilingual}",_=>""
             }));
@@ -109,6 +109,8 @@ public sealed partial class VideoDownloadViewModel : JobDraftViewModel
     [ObservableProperty] private string container="mkv";
     [ObservableProperty] private int requestedHeight;
     [ObservableProperty] private bool allowTranscode;
+    [ObservableProperty] private string sectionStart="";
+    [ObservableProperty] private string sectionEnd="";
     [ObservableProperty] private MissingQualityPolicy missingQuality=MissingQualityPolicy.Ask;
     public string[] Containers => ["mkv","mp4","webm"];
     public int[] Heights => [0,2160,1440,1080,720,480,360];
@@ -121,7 +123,7 @@ public sealed partial class VideoDownloadViewModel : JobDraftViewModel
             if (!attachments.Any(a=>a.Kind=="photo" ? XImages : XVideos)) throw Errors.Selection("선택한 종류의 X 첨부 미디어가 없다.");
             return Task.FromResult<PurposeOptions>(new XMediaOptions(XImages,XVideos));
         }
-        var options=new VideoOptions(RequestedHeight==0 ? null : RequestedHeight,Container,MissingQuality,AllowTranscode);
+        var options=new VideoOptions(RequestedHeight==0 ? null : RequestedHeight,Container,MissingQuality,AllowTranscode,StartSeconds:VideoOptions.ParseTime(SectionStart),EndSeconds:VideoOptions.ParseTime(SectionEnd));
         var selected=MediaSelectionResolver.Video(row.Analysis.Metadata!,options);
         return Task.FromResult<PurposeOptions>(options with { VideoFormat=selected.Video.Id,AudioFormat=selected.Audio?.Id });
     }

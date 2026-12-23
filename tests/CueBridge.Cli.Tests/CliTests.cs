@@ -40,6 +40,16 @@ public sealed class CliTests : IDisposable
             var result=await Invoke(["validate","--request","-"],invalid);Assert.Equal(2,result.Exit);
         }
     }
+    [Fact] public async Task ValidateAcceptsVideoSectionAndRejectsReversedRange()
+    {
+        string Section(int start,int end)=>$$$"""{"url":"https://youtu.be/abcdefghijk","outputDirectory":{{{JsonSerializer.Serialize(Path.Combine(profile,"output"))}}},"options":{"kind":"video","startSeconds":{{{start}}},"endSeconds":{{{end}}}}}""";
+        var good=await Invoke(["validate","--request","-"],Section(60,90));
+        Assert.Equal(0,good.Exit);
+        var options=good.Json.GetProperty("data").GetProperty("snapshot").GetProperty("options");
+        Assert.Equal(60,options.GetProperty("startSeconds").GetInt32());Assert.Equal(90,options.GetProperty("endSeconds").GetInt32());
+        var reversed=await Invoke(["validate","--request","-"],Section(90,60));
+        Assert.Equal(3,reversed.Exit);Assert.Equal("NeedsSelection",reversed.Json.GetProperty("error").GetProperty("code").GetString());
+    }
     [Fact] public async Task RunPersistsAndIdempotencyDoesNotDownloadAgain()
     {
         string id=Guid.NewGuid().ToString();

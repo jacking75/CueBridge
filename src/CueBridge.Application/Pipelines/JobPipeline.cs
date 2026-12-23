@@ -53,7 +53,7 @@ public sealed class JobPipeline(IMetadataSource metadata, ISubtitleSource subtit
             if (!probe.Video || !probe.Audio) throw new AppException("MediaInvalid","영상·음성 스트림이 모두 필요하다.");
             var selected=MediaSelectionResolver.Video(meta,videoOptions);
             if(probe.Height!=selected.Video.Height)throw new AppException("MediaInvalid","최종 영상 해상도가 선택한 스트림과 다르다.");
-            warnings |= DurationWarning(meta,probe); await Commit(video,name + Path.GetExtension(video));
+            warnings |= DurationWarning(videoOptions.ExpectedLengthMs(meta.DurationMs),probe); await Commit(video,name + Path.GetExtension(video));
         }
         else if (snapshot.Options is AudioOptions audioOptions)
         {
@@ -62,7 +62,7 @@ public sealed class JobPipeline(IMetadataSource metadata, ISubtitleSource subtit
             await boundary("ConvertAudio"); audio = await media.ConvertAudioAsync(audio,audioOptions,Path.Combine(root,"audio","converted." + audioOptions.Format),ct);
             await boundary("ProbeAudio"); var probe = await media.ProbeAsync(audio,ct);
             if (!probe.Audio || probe.Video) throw new AppException("MediaInvalid","오디오 전용 출력에 영상이 있거나 음성이 없다.");
-            warnings |= DurationWarning(meta,probe); await Commit(audio,name + Path.GetExtension(audio));
+            warnings |= DurationWarning(meta.DurationMs,probe); await Commit(audio,name + Path.GetExtension(audio));
         }
         else
         {
@@ -121,7 +121,7 @@ public sealed class JobPipeline(IMetadataSource metadata, ISubtitleSource subtit
         await artifacts.WriteJsonAsync(job.Id,"outputs.json",outputs,ct);
         return new(outputs,warnings);
     }
-    private static bool DurationWarning(MediaMetadata meta, MediaProbe probe) => meta.DurationMs > 0 && Math.Abs(meta.DurationMs-probe.DurationMs)>Math.Max(1000,meta.DurationMs/100);
+    private static bool DurationWarning(long expectedMs, MediaProbe probe) => expectedMs > 0 && Math.Abs(expectedMs-probe.DurationMs)>Math.Max(1000,expectedMs/100);
     private async Task<string> ReuseFileAsync(Job job, string step, string signature, Func<Task<string>> create, CancellationToken ct)
     {
         string relative=$"checkpoints/{step}-file.json";

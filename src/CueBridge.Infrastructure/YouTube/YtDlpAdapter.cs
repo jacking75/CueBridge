@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using CueBridge.Application.Abstractions;
@@ -50,7 +51,10 @@ public sealed class YtDlpAdapter(ProcessRunner runner, ToolRegistry tools, YtDlp
             if (id is null || !Regex.IsMatch(id,"^[A-Za-z0-9_-]+$")) continue;
             int height = f.TryGetProperty("height",out var h) && h.ValueKind == JsonValueKind.Number ? (int)h.GetDouble() : 0;
             long? bytes = f.TryGetProperty("filesize",out var b) && b.ValueKind == JsonValueKind.Number ? b.GetInt64() : null;
-            formats.Add(new(id,Str(f,"ext") ?? "bin",Str(f,"vcodec"),Str(f,"acodec"),height,bytes));
+            bool hls = Str(f,"protocol")?.StartsWith("m3u8",StringComparison.Ordinal) == true;
+            // yt-dlp는 YouTube HLS 음성의 코덱을 알려주지 않는다. 이 스트림은 AAC다.
+            string? audioCodec = Str(f,"acodec") ?? (hls && Str(f,"vcodec") == "none" ? "mp4a" : null);
+            formats.Add(new(id,Str(f,"ext") ?? "bin",Str(f,"vcodec"),audioCodec,height,bytes,hls));
         }
         long duration = root.TryGetProperty("duration",out var d) && d.ValueKind == JsonValueKind.Number ? (long)Math.Round(d.GetDouble() * 1000) : 0;
         return new(source,root.GetProperty("title").GetString() ?? source.VideoId,duration,tracks.OrderBy(t => t.PlatformTranslated).ThenByDescending(t => t.Manual).ToArray(),formats);
@@ -69,7 +73,9 @@ public sealed class YtDlpAdapter(ProcessRunner runner, ToolRegistry tools, YtDlp
         string? audioCodec=audio?.AudioCodec??video.AudioCodec;
         bool transcode=options.AllowTranscode&&(options.Container=="mp4"&&(!(video.VideoCodec!.StartsWith("avc",StringComparison.Ordinal)||video.VideoCodec.StartsWith("h264",StringComparison.Ordinal))||!(audioCodec=="aac"||audioCodec?.StartsWith("mp4a",StringComparison.Ordinal)==true))||options.Container=="webm"&&(!(video.VideoCodec!.StartsWith("vp",StringComparison.Ordinal)||video.VideoCodec.StartsWith("av01",StringComparison.Ordinal))||audioCodec is not ("opus" or "vorbis")));
         string intermediate=transcode?"mkv":options.Container;
-        await RunAsync(["--paths",workspace,"--ffmpeg-location",tools.Resolve("ffmpeg"),"-f",selector,"--merge-output-format",intermediate,"--remux-video",intermediate,"-o","source-video.%(ext)s"],metadata.Source,workspace,ct);
+        // 재인코딩 없이 자르므로 시작 지점은 지정 시각 앞의 키프레임이 된다.
+        string[] section=options.HasSection?["--download-sections",$"*{options.StartSeconds??0}-{options.EndSeconds?.ToString(CultureInfo.InvariantCulture)??"inf"}"]:[];
+        await RunAsync(["--paths",workspace,"--ffmpeg-location",tools.Resolve("ffmpeg"),"-f",selector,"--merge-output-format",intermediate,"--remux-video",intermediate,..section,"-o","source-video.%(ext)s"],metadata.Source,workspace,ct);
         string final=Path.Combine(workspace,"source-video."+options.Container);
         if(transcode)
         {

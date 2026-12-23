@@ -164,7 +164,7 @@ public sealed partial class ShellViewModel : ObservableObject
         {
             case XMediaOptions x:Video.LinksText=j.Snapshot.Source.CanonicalUrl;Video.XImages=x.Images;Video.XVideos=x.Videos;Page="영상";break;
             case SubtitleOptions s:Subtitles.LinksText=j.Snapshot.Source.CanonicalUrl;Subtitles.Provider=s.Provider;Subtitles.TargetLanguage=s.TargetLanguage;Subtitles.SourceLanguage=s.SourceLanguage;Subtitles.TranslationModel=s.TranslationModel;Page="자막";break;
-            case VideoOptions v:Video.LinksText=j.Snapshot.Source.CanonicalUrl;Video.Container=v.Container;Video.RequestedHeight=v.Height??0;Video.AllowTranscode=v.AllowTranscode;Page="영상";break;
+            case VideoOptions v:Video.LinksText=j.Snapshot.Source.CanonicalUrl;Video.Container=v.Container;Video.RequestedHeight=v.Height??0;Video.AllowTranscode=v.AllowTranscode;Video.SectionStart=v.StartSeconds is int from?VideoOptions.FormatTime(from):"";Video.SectionEnd=v.EndSeconds is int to?VideoOptions.FormatTime(to):"";Page="영상";break;
             case AudioOptions a:Audio.LinksText=j.Snapshot.Source.CanonicalUrl;Audio.Format=a.Format;Audio.Bitrate=a.BitrateKbps;Page="오디오";break;
         }
     }

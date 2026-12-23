@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Security.Cryptography;
@@ -26,7 +27,29 @@ public record OutputOptions(string Directory, ConflictPolicy Conflict = Conflict
 [JsonDerivedType(typeof(XMediaOptions), "x-media")]
 public abstract record PurposeOptions;
 public sealed record XMediaOptions(bool Images = true, bool Videos = true) : PurposeOptions;
-public sealed record VideoOptions(int? Height = null, string Container = "mkv", MissingQualityPolicy MissingQuality = MissingQualityPolicy.Ask, bool AllowTranscode = false, string? VideoFormat = null, string? AudioFormat = null) : PurposeOptions;
+public sealed record VideoOptions(int? Height = null, string Container = "mkv", MissingQualityPolicy MissingQuality = MissingQualityPolicy.Ask, bool AllowTranscode = false, string? VideoFormat = null, string? AudioFormat = null,
+    // 구간이 없는 작업의 JSON·Hash가 이전 버전과 같도록 null은 쓰지 않는다.
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? StartSeconds = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? EndSeconds = null) : PurposeOptions
+{
+    [JsonIgnore] public bool HasSection => StartSeconds is not null || EndSeconds is not null;
+    [JsonIgnore] public string SectionText => HasSection ? $"구간 {FormatTime(StartSeconds ?? 0)}~{(EndSeconds is int end ? FormatTime(end) : "끝")}" : "전체";
+    public long ExpectedLengthMs(long durationMs) => durationMs <= 0 || !HasSection ? durationMs : Math.Min((EndSeconds ?? long.MaxValue / 1000) * 1000L, durationMs) - (StartSeconds ?? 0) * 1000L;
+    public static string FormatTime(int seconds) => seconds >= 3600 ? $"{seconds / 3600}:{seconds / 60 % 60:00}:{seconds % 60:00}" : $"{seconds / 60}:{seconds % 60:00}";
+    // "초", "분:초", "시:분:초"를 받는다. 빈 값은 지정하지 않은 것이다.
+    public static int? ParseTime(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return null;
+        string[] parts = text.Trim().Split(':');
+        long total = 0;
+        for (int i = 0; i < parts.Length; i++)
+        {
+            if (parts.Length > 3 || !int.TryParse(parts[i], NumberStyles.None, CultureInfo.InvariantCulture, out int value) || i > 0 && value >= 60 || (total = total * 60 + value) > int.MaxValue)
+                throw Errors.Selection("구간 시각은 초, 분:초, 시:분:초 형식이어야 한다. 예: 90, 1:30, 1:02:03");
+        }
+        return (int)total;
+    }
+}
 public sealed record AudioOptions(string Format = "source", int BitrateKbps = 192, int SampleRateHz = 48000, int Channels = 2, bool AllowTranscode = false, string? AudioFormat = null) : PurposeOptions;
 public sealed record SttOptions(SttMode Mode = SttMode.Local, string Model = "", string ModelHash = "", string EnginePath = "", bool ApiTimestampVerified = false);
 public sealed record PriceSnapshot(decimal InputPerMillion, decimal OutputPerMillion, decimal AudioPerMinute, string SourceUrl, DateTimeOffset VerifiedAt, Provider Provider = Provider.None, string ModelId = "", string TranscriptionModelId = "")
@@ -54,6 +77,7 @@ public sealed record JobOptionsSnapshot(SourceVideo Source, OutputOptions Output
         if (isX != (Options is XMediaOptions)) throw Errors.Selection("X 게시물은 영상·이미지 다운로드 화면에서 처리해야 한다.");
         if (Options is XMediaOptions { Images: false, Videos: false }) throw Errors.Selection("이미지 또는 동영상을 선택해야 한다.");
         if (Options is VideoOptions v && (v.Container is not ("mkv" or "mp4" or "webm") || v.Height is <= 0)) throw Errors.Selection("영상 컨테이너는 mkv/mp4/webm, 높이는 양수 또는 null이어야 한다.");
+        if (Options is VideoOptions section && (section.StartSeconds < 0 || section.EndSeconds <= (section.StartSeconds ?? 0))) throw Errors.Selection("구간 시작은 0 이상이고 끝은 시작보다 뒤여야 한다.");
         if (Options is AudioOptions a && (a.Format is not ("source" or "mp3" or "m4a" or "wav") || a.BitrateKbps is < 8 or > 512 || a.SampleRateHz is < 8000 or > 192000 || a.Channels is < 1 or > 2)) throw Errors.Selection("오디오 형식·비트레이트·샘플레이트·채널 옵션이 올바르지 않다.");
         if (Options is AudioOptions audio && audio.Format != "source" && !audio.AllowTranscode) throw Errors.Selection("오디오 형식 변환을 허용해야 한다.");
         if (Options is not SubtitleOptions s) return;
