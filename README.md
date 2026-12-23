@@ -22,7 +22,7 @@ YouTube 영상·오디오와 공개 X(트위터) 게시물에 첨부된 이미�
 
 ## 시작하기
 
-현재 확인한 실행 환경은 **Windows x64**입니다. 소스에서 실행하려면 .NET 10 이상을 빌드할 수 있는 SDK가 필요합니다.
+현재 확인한 실행 환경은 **Windows x64**입니다. 소스에서 실행하려면 .NET 11 이상을 빌드할 수 있는 SDK가 필요합니다.
 
 ```powershell
 dotnet run --project src/CueBridge.Desktop

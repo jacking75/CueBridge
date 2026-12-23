@@ -5,7 +5,7 @@ Direct managed dependencies (exact versions: PackageReference in each .csproj)
   https://github.com/AvaloniaUI/Avalonia
 - CommunityToolkit.Mvvm 8.4.2: MIT.
   https://github.com/CommunityToolkit/dotnet
-- Microsoft.Data.Sqlite and Microsoft.Extensions.DependencyInjection 10.0.14: MIT.
+- Microsoft.Data.Sqlite and Microsoft.Extensions.DependencyInjection 11.0.1: MIT.
   https://github.com/dotnet/efcore and https://github.com/dotnet/runtime
 - Tmds.DBus.Protocol 0.21.3: MIT.
   https://github.com/tmds/Tmds.DBus

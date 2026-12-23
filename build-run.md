@@ -4,7 +4,7 @@ Windows x64 기준이며, 모든 명령은 저장소 루트의 PowerShell에서 
 
 ## 준비
 
-- .NET 10 이상을 빌드할 수 있는 SDK
+- .NET 11 이상을 빌드할 수 있는 SDK
 - 앱 기능에 필요한 외부 도구(yt-dlp, FFmpeg, Ollama, whisper.cpp)는 [사용자 매뉴얼](docs/사용자-매뉴얼-3.md#설치와-첫-실행)을 참고해 별도로 설치한다.
 
 ## 개발 버전
@@ -58,7 +58,7 @@ Release, 싱글 파일, .NET 런타임 미포함 방식으로 게시하며 실�
 
 ### 실행
 
-받는 PC에 [.NET 10 런타임(x64)](https://dotnet.microsoft.com/download/dotnet/10.0)이 설치되어 있어야 한다. ZIP을 원하는 폴더에 풀고 그 폴더에서 실행한다.
+받는 PC에 [.NET 11 런타임(x64)](https://dotnet.microsoft.com/download/dotnet/11.0)이 설치되어 있어야 한다. ZIP을 원하는 폴더에 풀고 그 폴더에서 실행한다.
 
 ```powershell
 # 데스크톱 앱 (탐색기에서 더블클릭해도 된다)
