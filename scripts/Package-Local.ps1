@@ -3,12 +3,12 @@ $ErrorActionPreference='Stop'
 $repo=(Resolve-Path -LiteralPath (Split-Path $PSScriptRoot -Parent)).Path
 Set-Location -LiteralPath $repo
 $artifactRoot=[IO.Path]::GetFullPath((Join-Path $repo 'artifacts'))
-$packageRoot=[IO.Path]::GetFullPath((Join-Path $artifactRoot ("package/{0}-{1}" -f $Rid,(Get-Date -Format 'yyyyMMdd-HHmmss'))))
+$packageRoot=[IO.Path]::GetFullPath((Join-Path $artifactRoot ("package/CueBridge-{0}-{1}" -f $Rid,(Get-Date -Format 'yyyyMMdd-HHmmss'))))
 if (-not $packageRoot.StartsWith($artifactRoot+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)) { throw 'Package path escaped artifacts' }
 New-Item -ItemType Directory -Path $packageRoot -Force | Out-Null
-dotnet publish src/CueBridge.Desktop/CueBridge.Desktop.csproj -c Release -r $Rid --self-contained true -p:IncludeNativeVlc=false -p:PublishSingleFile=false -p:PublishTrimmed=false -o $packageRoot
+dotnet publish src/CueBridge.Desktop/CueBridge.Desktop.csproj -c Release -r $Rid --self-contained false -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=embedded -p:PublishTrimmed=false -o $packageRoot
 if ($LASTEXITCODE -ne 0) { throw 'Publish failed' }
-dotnet publish src/CueBridge.Cli/CueBridge.Cli.csproj -c Release -r $Rid --self-contained true -p:PublishSingleFile=false -p:PublishTrimmed=false -o (Join-Path $packageRoot 'cli')
+dotnet publish src/CueBridge.Cli/CueBridge.Cli.csproj -c Release -r $Rid --self-contained false -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=embedded -p:PublishTrimmed=false -o (Join-Path $packageRoot 'cli')
 if ($LASTEXITCODE -ne 0) { throw 'CLI publish failed' }
 Copy-Item -LiteralPath (Join-Path $repo 'LICENSE') -Destination $packageRoot
 Copy-Item -LiteralPath (Join-Path $repo 'THIRD-PARTY-NOTICES.txt') -Destination $packageRoot

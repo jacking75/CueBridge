@@ -57,7 +57,7 @@ public sealed class CliHost(Func<string,CliRuntime>? runtimeFactory = null)
             if (command=="help")
             {
                 data=new { commands=Allowed.Keys, protocolVersion=1,
-                    usage="CueBridge.Cli <command> [--profile absolute-path] [--tools tools.json] [--timeout-seconds 3600]",
+                    usage="CueBridgeCli <command> [--profile absolute-path] [--tools tools.json] [--timeout-seconds 3600]",
                     request="run|validate --request file.json|-; inspect --url URL; status|retry --id GUID",
                     manual="docs/코딩-에이전트-매뉴얼.md" };
             }

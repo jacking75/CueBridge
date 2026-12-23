@@ -1,5 +1,44 @@
-<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>WinExe</OutputType><ApplicationIcon>Assets/cuebridge.ico</ApplicationIcon><AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault></PropertyGroup><ItemGroup>
-<ProjectReference Include="../CueBridge.Application/CueBridge.Application.csproj"/><ProjectReference Include="../CueBridge.Infrastructure/CueBridge.Infrastructure.csproj"/>
-<PackageReference Include="Avalonia"/><PackageReference Include="Avalonia.Desktop"/><PackageReference Include="Avalonia.Themes.Fluent"/><PackageReference Include="Avalonia.Controls.DataGrid"/><PackageReference Include="CommunityToolkit.Mvvm"/><PackageReference Include="Microsoft.Extensions.DependencyInjection"/><PackageReference Include="LibVLCSharp.Avalonia"/><PackageReference Include="VideoLAN.LibVLC.Windows" Condition="$([MSBuild]::IsOSPlatform('Windows')) And '$(IncludeNativeVlc)' != 'false'"/>
-<PackageReference Include="Tmds.DBus.Protocol"/>
-</ItemGroup><ItemGroup><AvaloniaResource Include="Assets/**"/></ItemGroup></Project>
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <Version>1.1.0</Version>
+    <BaseOutputPath>$(MSBuildThisFileDirectory)../../bins/$(MSBuildProjectName)/</BaseOutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>CueBridgeDesktop</AssemblyName>
+    <ApplicationIcon>Assets/cuebridge.ico</ApplicationIcon>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../CueBridge.Application/CueBridge.Application.csproj" />
+    <ProjectReference Include="../CueBridge.Infrastructure/CueBridge.Infrastructure.csproj" />
+    <PackageReference Include="Avalonia" Version="11.3.13" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.13" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.13" />
+    <PackageReference Include="Avalonia.Controls.DataGrid" Version="11.3.13" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.14" />
+    <PackageReference Include="LibVLCSharp.Avalonia" Version="3.10.2" />
+    <PackageReference Include="VideoLAN.LibVLC.Windows" Condition="'$(RuntimeIdentifier)' == 'win-x64' Or ('$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('Windows')))" Version="3.0.24" />
+    <PackageReference Include="Tmds.DBus.Protocol" Version="0.21.3" />
+  </ItemGroup>
+  <ItemGroup>
+    <AvaloniaResource Include="Assets/**" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' == 'win-x64'">
+    <VlcWindowsX86Enabled>false</VlcWindowsX86Enabled>
+    <VlcWindowsArm64Enabled>false</VlcWindowsArm64Enabled>
+  </PropertyGroup>
+  <!-- libvlc must stay as separate files next to the single-file executable. -->
+  <Target Name="KeepVlcOutsideSingleFile" AfterTargets="CollectVlcFilesToCopyWindows">
+    <ItemGroup>
+      <Content Condition="$([System.String]::new('%(Link)').StartsWith('libvlc'))">
+        <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+      </Content>
+    </ItemGroup>
+  </Target>
+</Project>

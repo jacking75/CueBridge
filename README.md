@@ -36,7 +36,7 @@ dotnet run --project src/CueBridge.Desktop
 | 영상·오디오 처리 | FFmpeg·ffprobe |
 | 로컬 자막 번역 | Ollama + Qwen3:1.7b |
 | 로컬 음성 전사 | whisper.cpp + 음성 인식 모델 |
-| 내장 미디어 미리보기 | VLC/libvlc |
+| 내장 미디어 미리보기 | Windows는 앱에 포함, Linux/macOS는 VLC/libvlc |
 
 yt-dlp는 YouTube 변경으로 구버전이 추출에 실패하면 앱이 GitHub 공식 릴리스에서 최신 버전을 받아 SHA-256 검증 후 자동으로 교체하고 작업을 한 번 다시 시도합니다. **설정 → 도구·진단·개인정보**에서 자동 업데이트를 끄거나 즉시 업데이트할 수 있습니다.
 

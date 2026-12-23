@@ -12,7 +12,7 @@ namespace CueBridge.Desktop.ViewModels;
 public sealed partial class SubtitleReviewViewModel : ObservableObject
 {
     private readonly ShellViewModel shell;private readonly IArtifactStore artifacts;private readonly MediaPreviewService preview;private readonly CleanupService cleanup;private readonly TranslationService translator;private readonly IOutputCommitter output;
-    private Job? job;private SubtitleDocument? document;private IDisposable? lease;private readonly Stack<SubtitleDocument> undo=[];private readonly Stack<SubtitleDocument> redo=[];
+    private Job? job;private SubtitleDocument? document;private IDisposable? lease;private string? mediaPath;private readonly Stack<SubtitleDocument> undo=[];private readonly Stack<SubtitleDocument> redo=[];
     [ObservableProperty] private SubtitleCue? selectedCue;
     [ObservableProperty] private string sourceDraft="";
     [ObservableProperty] private string translationDraft="";
@@ -42,7 +42,7 @@ public sealed partial class SubtitleReviewViewModel : ObservableObject
         if(doc is null)throw Errors.Selection("검토할 자막 문서가 없다.");
         Unload();job=selected;document=doc;undo.Clear();redo.Clear();Refresh();HasUnexportedChanges=File.Exists(Path.Combine(artifacts.Workspace(selected.Id),"documents/draft.json"));
         string mediaFolder=Path.Combine(artifacts.Workspace(selected.Id),"media");string? media=Directory.Exists(mediaFolder)?Directory.GetFiles(mediaFolder).FirstOrDefault(p=>!p.EndsWith(".part",StringComparison.Ordinal)):null;
-        if(media is not null)LoadMedia(media);
+        if(media is not null)try{LoadMedia(media);}catch(Exception ex){MediaState=Errors.Safe(ex);}
     }
     partial void OnSelectedCueChanged(SubtitleCue? value)
     {SourceDraft=value?.SourceText??"";TranslationDraft=value?.TranslatedText??"";if(value is not null)preview.Seek(value.StartMs);}
@@ -112,7 +112,7 @@ public sealed partial class SubtitleReviewViewModel : ObservableObject
     }
     private void LoadMedia(string file)
     {
-        preview.Load(file);lease?.Dispose();if(job is not null)lease=cleanup.Lease(job.Id);OnPropertyChanged(nameof(Player));MediaState="로컬 미디어 준비 · 재생만으로 청취 동기를 통과 처리하지 않는다.";
+        mediaPath=file;lease?.Dispose();if(job is not null)lease=cleanup.Lease(job.Id);preview.Load(file);OnPropertyChanged(nameof(Player));MediaState="로컬 미디어 준비 · 재생만으로 청취 동기를 통과 처리하지 않는다.";
         timer?.Stop();timer=new Avalonia.Threading.DispatcherTimer(TimeSpan.FromMilliseconds(250),Avalonia.Threading.DispatcherPriority.Background,(_,_)=>{long position=Math.Max(0,preview.Position);PlaybackPosition=SubtitleWriter.Time(position);var active=document?.Cues.LastOrDefault(c=>c.StartMs<=position&&position<c.EndMs);ActiveCueText=active is null?"":$"{active.Id} · {active.SourceText}\n{active.TranslatedText}";});timer.Start();
     }
     [RelayCommand] private void Play()=>preview.Play();
@@ -122,7 +122,7 @@ public sealed partial class SubtitleReviewViewModel : ObservableObject
     [RelayCommand] private void Last(){if(Cues.Count>0)SelectedCue=Cues[^1];}
     [RelayCommand] private void Next(){int i=SelectedCue is null?-1:Cues.IndexOf(SelectedCue);if(i+1<Cues.Count)SelectedCue=Cues[i+1];}
     [RelayCommand] private void Previous(){int i=SelectedCue is null?0:Cues.IndexOf(SelectedCue);if(i>0)SelectedCue=Cues[i-1];}
-    [RelayCommand] private void OpenExternal(){try{if(preview.LoadedPath is not null)DialogService.Open(preview.LoadedPath);}catch(Exception ex){MediaState=Errors.Safe(ex);}}
+    [RelayCommand] private void OpenExternal(){try{if(mediaPath is not null)DialogService.Open(mediaPath);}catch(Exception ex){MediaState=Errors.Safe(ex);}}
     [RelayCommand] private async Task ExportAsync()
     {
         try
@@ -143,7 +143,7 @@ public sealed partial class SubtitleReviewViewModel : ObservableObject
             await artifacts.WriteJsonAsync(job.Id,"outputs.json",files,CancellationToken.None);HasUnexportedChanges=false;Summary="검토 문서를 내보냈다. 실제 청취·의미 확인은 별도다.";
         }catch(Exception ex){Summary=Errors.Safe(ex);}
     }
-    private void Unload(){timer?.Stop();preview.Unload();lease?.Dispose();lease=null;OnPropertyChanged(nameof(Player));MediaState="미디어 미선택 · 실제 동기 미실행";}
+    private void Unload(){timer?.Stop();preview.Unload();mediaPath=null;lease?.Dispose();lease=null;OnPropertyChanged(nameof(Player));MediaState="미디어 미선택 · 실제 동기 미실행";}
     private async Task<IDisposable> AcquireOperationAsync()
     {
         if(ExecutionGate is null||!await ExecutionGate.WaitAsync(0))throw Errors.Selection("큐·분석·다른 검토 작업을 멈춘 뒤 실행해야 한다.");

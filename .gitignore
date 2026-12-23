@@ -442,3 +442,6 @@ models/
 .env
 .env.*
 !tests/Fixtures/**
+
+# Temporary working files
+/tmp/

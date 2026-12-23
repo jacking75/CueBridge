@@ -1,6 +1,6 @@
 CueBridge application source: MIT, see LICENSE.
 
-Direct managed dependencies (exact versions: Directory.Packages.props)
+Direct managed dependencies (exact versions: PackageReference in each .csproj)
 - Avalonia UI 11.3.13, Desktop, Fluent theme, DataGrid: MIT.
   https://github.com/AvaloniaUI/Avalonia
 - CommunityToolkit.Mvvm 8.4.2: MIT.
@@ -19,8 +19,10 @@ Direct managed dependencies (exact versions: Directory.Packages.props)
   single-file embedding, or restrictions on replacement/reverse engineering for
   debugging modifications to these components are imposed by CueBridge.
   The development build uses this package for bounded playback verification.
-  Package-Local explicitly excludes native VLC binaries (IncludeNativeVlc=false).
-  Install VLC/libvlc separately to use embedded playback in that package.
+  The win-x64 package ships these binaries unmodified in libvlc/win-x64,
+  outside the single-file executable. License texts are in licenses/ and the
+  source is at the VLC 3.0.24 URL above. Packages for other platforms do not
+  include VLC; install libvlc separately there.
 - SkiaSharp/Skia and HarfBuzzSharp: MIT/BSD and component notices supplied by
   the upstream packages. See https://github.com/mono/SkiaSharp and
   https://github.com/google/skia and https://github.com/harfbuzz/harfbuzz.

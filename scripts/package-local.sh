@@ -3,10 +3,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 rid="${1:-linux-x64}"
 case "$rid" in linux-x64|osx-arm64|win-x64) ;; *) echo 'Unsupported RID' >&2; exit 2 ;; esac
-root="$(pwd)/artifacts/package/$rid-$(date +%Y%m%d-%H%M%S)"
+root="$(pwd)/artifacts/package/CueBridge-$rid-$(date +%Y%m%d-%H%M%S)"
 case "$root" in "$(pwd)/artifacts/"*) ;; *) exit 3 ;; esac
 mkdir -p "$root"
-dotnet publish src/CueBridge.Desktop/CueBridge.Desktop.csproj -c Release -r "$rid" --self-contained true -p:IncludeNativeVlc=false -p:PublishSingleFile=false -p:PublishTrimmed=false -o "$root"
+dotnet publish src/CueBridge.Desktop/CueBridge.Desktop.csproj -c Release -r "$rid" --self-contained false -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=embedded -p:PublishTrimmed=false -o "$root"
 cp LICENSE THIRD-PARTY-NOTICES.txt "$root/"
 cp -R licenses "$root/"
 cp -R docs "$root/"

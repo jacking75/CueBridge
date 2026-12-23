@@ -134,6 +134,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand] private void CancelLocalModelDownload()=>localModelDownloadCancellation?.Cancel();
     [RelayCommand] private void OpenOllamaDownload()
     {try{System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://ollama.com/download"){UseShellExecute=true});}catch(Exception ex){Message=Errors.Safe(ex);}}
+    [RelayCommand] private async Task ChooseOutputAsync(){OutputDirectory=await shell.Dialogs.FolderAsync()??OutputDirectory;}
+    [RelayCommand] private async Task ChooseToolAsync(){ToolPath=await shell.Dialogs.FileAsync($"{ToolId} 실행 파일","*")??ToolPath;}
     [RelayCommand] private async Task ChooseEngineAsync(){LocalEngine=await shell.Dialogs.FileAsync("whisper-cli 실행 파일","*")??LocalEngine;}
     [RelayCommand] private async Task ChooseModelAsync(){LocalModel=await shell.Dialogs.FileAsync("로컬 GGML 모델","*.bin")??LocalModel;}
     [RelayCommand] private async Task ApplyAsync()

@@ -48,6 +48,7 @@
 <TextBlock Text="모델 크기·출처·SHA-256·라이선스를 설치 전에 확인한다." TextWrapping="Wrap" Classes="muted" /></StackPanel></Border></Grid></ScrollViewer></TabItem>
 <TabItem Header="비용·저장"><ScrollViewer HorizontalScrollBarVisibility="Disabled"><Grid ColumnDefinitions="*,12,*" Margin="0,12,0,0"><Border Grid.Column="0" Classes="panel" VerticalAlignment="Top"><StackPanel Spacing="9"><TextBlock Classes="section" Text="저장 및 화면" Margin="0,0,0,4"/><TextBlock Text="출력 기본 폴더" TextWrapping="Wrap" Classes="muted" />
 <TextBox Text="{Binding OutputDirectory}" />
+<Button Content="폴더 선택" Command="{Binding ChooseOutputCommand}" />
 <TextBlock Text="작업별 USD 한도" TextWrapping="Wrap" Classes="muted" />
 <NumericUpDown Value="{Binding BudgetUsd}" Minimum="0.01" Increment="0.1" />
 <CheckBox Content="어두운 테마" IsChecked="{Binding DarkTheme}" /></StackPanel></Border>
@@ -68,6 +69,7 @@
 <DataGrid ItemsSource="{Binding ToolStatuses}" AutoGenerateColumns="True" Height="190" />
 <ComboBox ItemsSource="{Binding ToolIds}" SelectedItem="{Binding ToolId}" />
 <TextBox Text="{Binding ToolPath}" Watermark="여기에 입력한다" />
+<Button Content="실행 파일 선택" Command="{Binding ChooseToolCommand}" />
 <Button Content="고정 manifest로 도구 설치" Command="{Binding InstallToolCommand}" />
 <Button Content="도구 경로 지정" Command="{Binding SetToolPathCommand}" />
 <CheckBox Content="yt-dlp가 낡아 실패하면 최신 버전 자동 다운로드 (적용 시 저장)" IsChecked="{Binding AutoUpdateYtDlp}" />
